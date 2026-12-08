@@ -1,18 +1,27 @@
 # Builds Power Tycoon for Windows, macOS and Linux.
-# Push a tag like v0.1.0 to publish a GitHub Release with the downloads attached.
-# "Run workflow" on the Actions tab builds without publishing (files appear as run artifacts).
+# Publish a release either way:
+#   - push a tag like v0.1.0, or
+#   - Actions tab > Release > Run workflow, and enter a version (the tag is created for you).
+# "Run workflow" with the version left empty is a test build (files appear as run artifacts).
 name: Release
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. v0.1.0 (leave empty for a test build)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 env:
   CARGO_TERM_COLOR: always
+  # Tag being released: the pushed tag, or the version typed into "Run workflow".
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
 
 jobs:
   build:
@@ -53,7 +62,7 @@ jobs:
       - name: Package (macOS)
         if: runner.os == 'macOS'
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           case "$VERSION" in [0-9]*) ;; *) VERSION="0.1.0" ;; esac
           APP="dist/Power Tycoon.app"
           mkdir -p "$APP/Contents/MacOS"
@@ -90,7 +99,7 @@ jobs:
 
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.ref_type == 'tag' || inputs.version != ''
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -101,6 +110,9 @@ jobs:
 
       - uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          name: Power Tycoon ${{ env.RELEASE_TAG }}
           files: dist/*
           generate_release_notes: true
           body: |

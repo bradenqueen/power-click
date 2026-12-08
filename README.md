@@ -10,7 +10,7 @@ Ready-to-run builds for Windows, macOS (Apple Silicon) and Linux are on the [Rel
 - **Windows:** click **More info**, then **Run anyway**.
 - **macOS:** right-click the app and choose **Open**.
 
-To publish a new release, push a version tag. GitHub Actions builds all three platforms and attaches them to the release.
+To publish a new release, open **Actions → Release → Run workflow** on GitHub and enter a version such as `v0.2.0`, or push a version tag from the command line. GitHub Actions builds all three platforms and attaches them to the release.
 
 ```bash
 git tag v0.1.0
