@@ -24,7 +24,7 @@ if ! command -v xvfb-run >/dev/null 2>&1; then
     exit 0
 fi
 save_dir="$(mktemp -d)"
-shot="$(pwd)/smoke.png"
+shot="$(pwd)/target/smoke.png"
 rm -f "$shot"
 if PT_SAVE_DIR="$save_dir" PT_SCREENSHOT="$shot" PT_EXIT_AFTER=6 \
     timeout 180 xvfb-run -a -s "-screen 0 1280x800x24" cargo run \

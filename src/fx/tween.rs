@@ -87,7 +87,7 @@ impl Tween {
             Repeat::PingPong => {
                 let k = raw.floor() as u64;
                 let f = raw.fract();
-                (if k % 2 == 0 { f } else { 1.0 - f }, false)
+                (if k.is_multiple_of(2) { f } else { 1.0 - f }, false)
             }
         };
         // Keep elapsed small for looping tweens to avoid precision loss.
@@ -213,8 +213,8 @@ mod tests {
 
     #[test]
     fn pingpong_returns() {
-        let mut t =
-            Tween::new(TweenTarget::GlowAlpha, 0.0, 1.0, 1.0, ease::linear).repeat(Repeat::PingPong);
+        let mut t = Tween::new(TweenTarget::GlowAlpha, 0.0, 1.0, 1.0, ease::linear)
+            .repeat(Repeat::PingPong);
         let (a, _) = t.step(0.75);
         let (b, done) = t.step(1.0);
         assert!((a - 0.75).abs() < 1e-5 && (b - 0.25).abs() < 1e-5 && !done);
@@ -222,7 +222,8 @@ mod tests {
 
     #[test]
     fn loop_wraps() {
-        let mut t = Tween::new(TweenTarget::TranslateX, 0.0, -16.0, 0.4, ease::linear).repeat(Repeat::Loop);
+        let mut t =
+            Tween::new(TweenTarget::TranslateX, 0.0, -16.0, 0.4, ease::linear).repeat(Repeat::Loop);
         let (v, done) = t.step(0.5);
         assert!((v - -4.0).abs() < 1e-3 && !done);
     }

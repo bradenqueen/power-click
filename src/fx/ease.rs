@@ -76,7 +76,9 @@ mod tests {
 
     #[test]
     fn out_back_overshoots() {
-        let peak = (0..=100).map(|i| out_back(i as f32 / 100.0)).fold(0.0, f32::max);
+        let peak = (0..=100)
+            .map(|i| out_back(i as f32 / 100.0))
+            .fold(0.0, f32::max);
         assert!(peak > 1.05 && peak < 1.15, "peak {peak}");
     }
 }

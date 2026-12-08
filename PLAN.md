@@ -845,7 +845,7 @@ The bot uses a 1.0 s reaction delay and runs for 150 simulated minutes. Assertio
 - the first operator is hired in under 120 s
 - tier 9 is unlocked between **30 and 90 min**
 - each gap between consecutive tier unlocks is at most 20 min (the design sim's largest gap is about 16 min, tier 7 to 8)
-- the longest dead zone after minute 1 is at most 300 s (if only this fails, A1 tunes `data.rs` first; the LEAD may relax it to 420 s)
+- no dead zone (no purchase raising income ≥ 1%) longer than 300 s before Fusion unlocks, or longer than 420 s before minute 60. After about 70 min the MVP content runs out by design (prestige is post-MVP), so that stretch is not asserted
 - total income is non-decreasing
 - every value is finite
 

@@ -15,6 +15,8 @@ pub const SNAPSHOT_MINUTES: [u32; 7] = [1, 5, 15, 30, 60, 90, 150];
 pub const DEAD_ZONE_GAIN: f64 = 0.01;
 /// Dead zones are only measured after this many seconds.
 pub const DEAD_ZONE_AFTER_SECS: f64 = 60.0;
+/// Gaps at least this long are listed in `SimReport::dead_zones`.
+pub const DEAD_ZONE_LIST_SECS: f64 = 120.0;
 /// Safety cap on purchases within a single step.
 const MAX_BUYS_PER_STEP: u32 = 10_000;
 
@@ -61,6 +63,8 @@ pub struct SimReport {
     pub longest_dead_zone_secs: f64,
     /// Start of that gap.
     pub dead_zone_start_secs: f64,
+    /// Every gap of at least `DEAD_ZONE_LIST_SECS`, as (start, length) in seconds.
+    pub dead_zones: Vec<(f64, f64)>,
     /// Every successful buy / hire / upgrade (a unit counts as one).
     pub total_purchases: u32,
     /// Cash, income and progress stayed finite every step.
@@ -185,6 +189,21 @@ impl SimReport {
             "Longest dead zone after 1 min: {:.1} s (from {})",
             self.longest_dead_zone_secs,
             fmt_time(Some(self.dead_zone_start_secs))
+        );
+        let zones: Vec<String> = self
+            .dead_zones
+            .iter()
+            .map(|&(start, len)| format!("{}+{:.0}s", fmt_time(Some(start)), len))
+            .collect();
+        let _ = writeln!(
+            out,
+            "Gaps >= {:.0} s: {}",
+            DEAD_ZONE_LIST_SECS,
+            if zones.is_empty() {
+                "none".to_string()
+            } else {
+                zones.join(", ")
+            }
         );
         let _ = writeln!(
             out,
@@ -383,6 +402,9 @@ impl Recorder {
     fn note_progress(&mut self, now: f64) {
         let from = self.last_progress_secs.max(DEAD_ZONE_AFTER_SECS);
         let gap = now - from;
+        if gap >= DEAD_ZONE_LIST_SECS {
+            self.report.dead_zones.push((from, gap));
+        }
         if gap > self.report.longest_dead_zone_secs {
             self.report.longest_dead_zone_secs = gap;
             self.report.dead_zone_start_secs = from;
@@ -456,6 +478,7 @@ pub fn run(cfg: SimConfig) -> SimReport {
             snapshots: Vec::new(),
             longest_dead_zone_secs: 0.0,
             dead_zone_start_secs: DEAD_ZONE_AFTER_SECS,
+            dead_zones: Vec::new(),
             total_purchases: 0,
             all_finite: true,
             income_monotonic: true,
@@ -477,7 +500,7 @@ pub fn run(cfg: SimConfig) -> SimReport {
         {
             rec.report.snapshots.push(Snapshot {
                 minute: SNAPSHOT_MINUTES[next_snapshot],
-                income: math::total_income(&s),
+                income: math::total_income(&s) + 0.0, // no "-0"
                 effective_income: effective_income(&s, reaction),
                 cash: s.cash,
             });

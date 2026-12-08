@@ -36,3 +36,12 @@ pub struct FxLayer;
 /// Blades parent in the Wind icon; FX spins it while tier 4 (index 3) runs.
 #[derive(Component)]
 pub struct WindRotor;
+/// The `AUTO` chip on a card (shown once the operator is hired); FX may pop it on `Hired`.
+#[derive(Component)]
+pub struct AutoChip(pub usize);
+/// Full-screen dimmed backdrop of the offline "Welcome back" modal (FX may fade it in).
+#[derive(Component)]
+pub struct OfflineBackdrop;
+/// The offline modal panel itself (FX may scale it in).
+#[derive(Component)]
+pub struct OfflineModal;

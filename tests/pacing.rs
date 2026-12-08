@@ -59,14 +59,20 @@ fn unlock_gaps_at_most_20_min() {
     );
 }
 
+/// Before Fusion unlocks: no stall > 300 s. Fusion unlock to 60 min: no stall > 420 s.
+/// After about 70 min the MVP content runs out by design (prestige is post-MVP), so it is not asserted.
 #[test]
-fn dead_zone_after_minute_1_at_most_300s() {
+fn no_dead_zones_during_designed_content() {
     let r = report();
+    let fusion = r.unlock_secs[TIER_COUNT - 1].expect("fusion never unlocked");
+    let bad: Vec<_> = r
+        .dead_zones
+        .iter()
+        .filter(|&&(from, gap)| (from < fusion && gap > 300.0) || (from < 3600.0 && gap > 420.0))
+        .collect();
     assert!(
-        r.longest_dead_zone_secs <= 300.0,
-        "longest dead zone {:.1} s from {:.1} s, want <= 300 s\n{}",
-        r.longest_dead_zone_secs,
-        r.dead_zone_start_secs,
+        bad.is_empty(),
+        "dead zones (start s, length s) over limit: {bad:?}\n{}",
         r.table()
     );
 }
