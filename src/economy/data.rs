@@ -56,6 +56,7 @@ pub struct UpgradeDef {
     pub target: UpgradeTarget,
 }
 
+#[allow(clippy::too_many_arguments)]
 const fn tier(
     name: &'static str,
     unit_name: &'static str,

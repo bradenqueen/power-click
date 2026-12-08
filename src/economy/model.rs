@@ -72,8 +72,44 @@ impl Default for GameState {
 
 impl GameState {
     /// Pad/truncate vecs to table lengths, sanitize non-finite numbers, clamp progress.
+    /// Also guarantees tier 0 owns at least one unit (otherwise a game with
+    /// no units and no cash could never progress).
     pub fn normalize(&mut self) {
-        todo!("A1: PLAN.md §4.3")
+        fn money(x: f64) -> f64 {
+            if x.is_nan() || x < 0.0 {
+                0.0
+            } else if x.is_infinite() {
+                f64::MAX
+            } else {
+                x
+            }
+        }
+        self.tiers.resize_with(TIER_COUNT, TierState::default);
+        self.upgrades.resize(UPGRADE_COUNT, false);
+        self.cash = money(self.cash);
+        self.lifetime_earned = money(self.lifetime_earned);
+        self.play_secs = if self.play_secs.is_finite() && self.play_secs > 0.0 {
+            self.play_secs
+        } else {
+            0.0
+        };
+        // Largest f64 below 1.0.
+        let below_one = f64::from_bits(1.0f64.to_bits() - 1);
+        for t in &mut self.tiers {
+            t.progress = if t.progress.is_nan() || t.progress < 0.0 {
+                0.0
+            } else {
+                t.progress.min(below_one)
+            };
+            if t.owned == 0 {
+                t.running = false;
+                t.automated = false;
+                t.progress = 0.0;
+            }
+        }
+        if self.tiers[0].owned == 0 {
+            self.tiers[0].owned = 1;
+        }
     }
 }
 
