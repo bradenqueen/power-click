@@ -2,6 +2,8 @@
 
 An idle tycoon game about electricity. You start with a single rooftop solar panel and build up to fusion reactors. Written in Rust with [Bevy](https://bevyengine.org) 0.20.
 
+![Power Tycoon screenshot](docs/screenshot.png)
+
 ## Play
 
 ```bash

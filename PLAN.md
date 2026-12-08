@@ -1005,3 +1005,28 @@ The first build takes a few minutes, and incremental builds take seconds. The sa
 6. A "Next milestone" buy mode.
 7. **Web build** (wasm + webgl2; Bevy's `web` feature) with a `localStorage` save backend.
 8. More tiers (Orbital Solar, Dyson Swarm) plus a second currency for late game.
+
+---
+
+## 16. Execution status (2026-12-08)
+
+M0 through CP3 were executed by the lead and five parallel agents with exclusive file ownership.
+
+| Check | Result |
+|---|---|
+| `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` | clean (no crate-level allows) |
+| `cargo test` | 54 passed: 46 unit, 1 ECS smoke, 7 pacing |
+| Pacing (bot, 1.0 s reaction) | tier 2 at 0:35, first operator at 1:25, Fusion at 36:36, largest unlock gap 12:11 |
+| `scripts/smoke.sh` | green, including the xvfb render check |
+| Offline flow | 2 h 14 m away paid $1.07M = $133.33/s × 8042 s; modal shown, Collect works |
+| Corrupt save | quarantined to `save.corrupt-<unix>.json`, fresh game starts |
+| Release launch | window plus first screenshot within about 1.8 s |
+| Memory | flat over 60 s (no leak). 343 MB RSS under Mesa software rendering (214 MB of it shared driver memory), so the 150 MB target could not be measured on real hardware |
+| Not verified in the container | real mouse hover/press (no input injection under xvfb; covered by unit tests), 60 fps on a GPU |
+
+Deviations from this plan:
+- The pacing dead-zone check is scoped to the designed content (§11.2).
+- `fmt_money` prints `MAX` for non-finite values, because the digit font has no ∞ glyph.
+- The tab switch uses a 10 px slide-in instead of an alpha fade, because alpha tweens do not cascade to child nodes.
+- `normalize()` guarantees at least 1 Rooftop Solar unit.
+- `try_buy` refuses Hidden tiers.
