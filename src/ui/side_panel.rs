@@ -12,6 +12,8 @@ use crate::economy::data::{
 use crate::economy::format::{fmt_count, fmt_duration, fmt_money, fmt_rate};
 use crate::economy::math;
 use crate::economy::model::TierView;
+use crate::fx::ease::out_cubic;
+use crate::fx::tween::{Tween, TweenTarget};
 use crate::messages::{HireRequested, UpgradeRequested};
 use bevy::picking::Pickable;
 use bevy::prelude::*;
@@ -589,9 +591,11 @@ fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
 pub fn sync_tabs(
     active: Res<ActiveTab>,
     mut buttons: Query<(&TabButton, &mut ButtonState)>,
-    mut contents: Query<(&TabContent, &mut Node)>,
+    mut contents: Query<(Entity, &TabContent, &mut Node)>,
     mut first: Local<bool>,
+    mut commands: Commands,
 ) {
+    let animate = *first;
     if !active.is_changed() && *first {
         return;
     }
@@ -602,8 +606,16 @@ pub fn sync_tabs(
             st.selected = sel;
         }
     }
-    for (c, mut node) in &mut contents {
-        set_display(&mut node, c.0 == active.0);
+    for (e, c, mut node) in &mut contents {
+        let show = c.0 == active.0;
+        set_display(&mut node, show);
+        if show && animate {
+            // Tab switch: short slide-in (PLAN.md §6.5).
+            commands.entity(e).insert((
+                UiTransform::IDENTITY,
+                Tween::new(TweenTarget::TranslateY, 10.0, 0.0, 0.18, out_cubic),
+            ));
+        }
     }
 }
 

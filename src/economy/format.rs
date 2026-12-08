@@ -62,13 +62,13 @@ fn cents(c: u64) -> String {
     format!("{}.{:02}", c / 100, c % 100)
 }
 
-/// `$123.45`, `$12.34M`, `$1.23e36`, `∞`
+/// `$123.45`, `$12.34M`, `$1.23e36`, `MAX` (the number font has no ∞ glyph)
 pub fn fmt_money(v: f64) -> String {
     if !v.is_finite() {
         return if v == f64::NEG_INFINITY {
-            "-∞"
+            "-MAX"
         } else {
-            "∞"
+            "MAX"
         }
         .to_string();
     }
@@ -104,7 +104,7 @@ pub fn fmt_duration(secs: f64) -> String {
         return "--:--.-".to_string();
     }
     if secs.is_infinite() && secs > 0.0 {
-        return "∞".to_string();
+        return "MAX".to_string();
     }
     let secs = secs.max(0.0);
     let tenths = (secs * 10.0).round();
@@ -121,9 +121,9 @@ pub fn fmt_duration(secs: f64) -> String {
 pub fn fmt_money_long(v: f64) -> String {
     if !v.is_finite() {
         return if v == f64::NEG_INFINITY {
-            "-∞"
+            "-MAX"
         } else {
-            "∞"
+            "MAX"
         }
         .to_string();
     }
@@ -159,8 +159,8 @@ mod tests {
         assert_eq!(fmt_money(1e36), "$1.00e36");
         assert_eq!(fmt_money(1.239e40), "$1.23e40");
         assert_eq!(fmt_money(f64::MAX), "$1.79e308");
-        assert_eq!(fmt_money(f64::INFINITY), "∞");
-        assert_eq!(fmt_money(f64::NAN), "∞");
+        assert_eq!(fmt_money(f64::INFINITY), "MAX");
+        assert_eq!(fmt_money(f64::NAN), "MAX");
         assert_eq!(fmt_money(-1234.0), "-$1.23K");
         assert_eq!(fmt_money(-5.5), "-$5.50");
         assert_eq!(fmt_rate(1500.0), "$1.50K/s");
