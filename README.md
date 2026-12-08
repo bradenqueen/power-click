@@ -1,0 +1,76 @@
+# Power Tycoon
+
+An idle tycoon game about electricity. You start with a single rooftop solar panel and build up to fusion reactors. Written in Rust with [Bevy](https://bevyengine.org) 0.20.
+
+## Play
+
+```bash
+rustup update stable   # Rust 1.97.1 or newer
+cargo run --release
+```
+
+On Linux, install these packages first:
+
+```bash
+sudo apt-get install -y pkg-config libudev-dev libwayland-dev libxkbcommon-dev libx11-dev libxkbcommon-x11-0
+```
+
+**How to play:**
+- Click a tier's icon or progress bar to run one production cycle.
+- Buy more units to earn more per cycle.
+- Hire an operator to run a tier's cycles automatically.
+- Owning 25, 50, 100, 200, 300 and 400 units of a tier doubles its speed each time.
+- Upgrades triple revenue.
+- When you close the game, automated tiers keep earning for up to 8 hours.
+
+**Controls:**
+
+| Key | Action |
+|---|---|
+| `1` to `4` | Buy amount: x1, x10, x100, Max |
+| Mouse wheel | Scroll the tier list |
+
+Debug builds also have these keys:
+
+| Key | Action |
+|---|---|
+| `F1` | Add cash |
+| `F2` | Add 25 units to each owned tier |
+| `F3` | Show FPS and entity count |
+| `F12` | Take a screenshot |
+
+**Where the save file lives:**
+
+| OS | Location |
+|---|---|
+| Linux | `~/.local/share/power_tycoon/save.json` |
+| macOS | `~/Library/Application Support/power_tycoon/save.json` |
+| Windows | `%APPDATA%\power_tycoon\save.json` |
+
+Set `PT_SAVE_DIR=/some/dir` to use a separate save folder.
+
+## Develop
+
+Run the tests:
+
+```bash
+cargo test
+```
+
+Run the pacing simulator, a bot that plays the economy:
+
+```bash
+cargo run --example sim
+```
+
+Run every check (formatting, lint, tests, simulator, optional screenshot):
+
+```bash
+./scripts/smoke.sh
+```
+
+`PLAN.md` describes the design and architecture.
+
+## Credits
+
+The Rajdhani font is by Indian Type Foundry and is used under the SIL Open Font License 1.1 (see `assets/fonts/OFL.txt`).

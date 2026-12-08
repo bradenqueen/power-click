@@ -866,6 +866,7 @@ On failure, print the sim table. Tuning goes through A1, by changing `data.rs` o
 ```bash
 sudo apt-get install -y pkg-config libudev-dev libwayland-dev libxkbcommon-dev libx11-dev
 ```
+Runtime (also needed for headless xvfb runs; verified in the dev container): `libxkbcommon-x11-0`, and for software rendering `libgl1-mesa-dri libegl1 mesa-vulkan-drivers`. A cold debug build of all dependencies took about 13 minutes on 4 cores.
 macOS needs Xcode Command Line Tools, and Windows needs MSVC Build Tools; neither needs anything extra.
 
 **`Cargo.toml`:**
