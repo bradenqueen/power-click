@@ -7,7 +7,8 @@ use bevy::prelude::*;
 pub enum TweenTarget {
     /// `UiTransform::scale` (uniform). On FX-managed buttons it feeds the button-feel multiplier.
     Scale,
-    /// Multiplies the entity's `BackgroundColor` and `TextColor` alpha (captured at first apply).
+    /// Multiplies the entity's `BackgroundColor`, `TextColor` and `TextShadow` alpha
+    /// (captured at first apply).
     Alpha,
     TranslateX,
     TranslateY,
@@ -36,8 +37,8 @@ pub struct Tween {
     pub repeat: Repeat,
     pub despawn_on_end: bool,
     pub delay: f32,
-    /// (background, text) alpha captured on the first `Alpha` apply.
-    pub base_alpha: Option<(f32, f32)>,
+    /// (background, text, text shadow) alpha captured on the first `Alpha` apply.
+    pub base_alpha: Option<[f32; 3]>,
 }
 
 impl Tween {
@@ -124,11 +125,12 @@ type TweenItem<'a> = (
     Option<&'a mut TextColor>,
     Option<&'a mut BoxShadow>,
     Option<&'a mut ScaleMul>,
+    Option<&'a mut TextShadow>,
 );
 
 pub fn drive_tweens(time: Res<Time>, mut commands: Commands, mut q: Query<TweenItem>) {
     let dt = time.delta_secs();
-    for (e, mut tw, tf, bg, tc, shadow, mul) in &mut q {
+    for (e, mut tw, tf, bg, tc, shadow, mul, ts) in &mut q {
         let (v, done) = tw.step(dt);
         match tw.target {
             TweenTarget::Scale => {
@@ -160,17 +162,21 @@ pub fn drive_tweens(time: Res<Time>, mut commands: Commands, mut q: Query<TweenI
             }
             TweenTarget::Alpha => {
                 let base = *tw.base_alpha.get_or_insert_with(|| {
-                    (
+                    [
                         bg.as_ref().map_or(1.0, |b| b.0.alpha()),
                         tc.as_ref().map_or(1.0, |t| t.0.alpha()),
-                    )
+                        ts.as_ref().map_or(1.0, |t| t.color.alpha()),
+                    ]
                 });
                 let v = v.clamp(0.0, 1.0);
                 if let Some(mut bg) = bg {
-                    bg.0.set_alpha(base.0 * v);
+                    bg.0.set_alpha(base[0] * v);
                 }
                 if let Some(mut tc) = tc {
-                    tc.0.set_alpha(base.1 * v);
+                    tc.0.set_alpha(base[1] * v);
+                }
+                if let Some(mut ts) = ts {
+                    ts.color.set_alpha(base[2] * v);
                 }
             }
             TweenTarget::GlowAlpha => {

@@ -13,13 +13,14 @@ use crate::economy::model::Milestone;
 use crate::messages::{CycleCompleted, Hired, MilestoneReached, Purchased, TierUnlocked};
 use crate::ui::markers::{
     Affordable, AutoChip, BuyButton, FastCycle, FxLayer, OfflineBackdrop, OfflineModal,
-    ProgressTrack, TierBadge, TierCard, WindRotor,
+    ProgressFill, ProgressTrack, TierBadge, TierCard, WindRotor,
 };
+use crate::ui::theme::Fonts;
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::Pressed;
 use bevy::ui_widgets::Button;
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::f32::consts::TAU;
 
 // ---------------------------------------------------------------------------------------------
@@ -337,38 +338,49 @@ pub struct FxStripes {
 pub struct FxTrackGlow;
 
 fn spawn_sheen(commands: &mut Commands, track: Entity) {
-    // A full-size carrier translated in percent of the track width; the band sits just off the
-    // left edge so it enters, sweeps, then idles off-screen for the rest of the period.
+    // A clip box that mirrors the fill width (so the sheen only crosses the filled part), a
+    // full-size mover translated in percent of that width, and the rotated band. The band sits
+    // just off the left edge so it enters, sweeps, then idles off-screen for the rest of the period.
     commands.spawn((
         FxSheen { track },
         ChildOf(track),
         fx_node(Node {
             left: px(0),
             top: px(0),
-            width: percent(100),
+            width: percent(0),
             height: percent(100),
+            overflow: Overflow::clip(),
             ..default()
         }),
-        UiTransform::IDENTITY,
-        Tween::new(
-            TweenTarget::TranslateXPercent,
-            0.0,
-            170.0,
-            SHEEN_PERIOD,
-            ease::linear,
-        )
-        .repeat(Repeat::Loop),
         Visibility::Hidden,
         children![(
             fx_node(Node {
-                left: px(-40),
-                top: percent(-60),
-                width: px(24),
-                height: percent(220),
+                left: px(0),
+                top: px(0),
+                width: percent(100),
+                height: percent(100),
                 ..default()
             }),
-            BackgroundColor(Color::WHITE.with_alpha(0.25)),
-            UiTransform::from_rotation(Rot2::degrees(20.0)),
+            UiTransform::IDENTITY,
+            Tween::new(
+                TweenTarget::TranslateXPercent,
+                0.0,
+                170.0,
+                SHEEN_PERIOD,
+                ease::linear,
+            )
+            .repeat(Repeat::Loop),
+            children![(
+                fx_node(Node {
+                    left: px(-40),
+                    top: percent(-60),
+                    width: px(24),
+                    height: percent(220),
+                    ..default()
+                }),
+                BackgroundColor(Color::WHITE.with_alpha(0.25)),
+                UiTransform::from_rotation(Rot2::degrees(20.0)),
+            )],
         )],
     ));
 }
@@ -427,10 +439,17 @@ pub fn track_decor(
     mut commands: Commands,
     game: Option<Res<Game>>,
     tracks: Query<TrackItem>,
-    mut sheens: Query<(&FxSheen, &mut Visibility)>,
+    mut sheens: Query<(&FxSheen, &mut Visibility, &mut Node)>,
+    fills: Query<(&ProgressFill, &Node), Without<FxSheen>>,
     stripes: Query<(Entity, &FxStripes)>,
 ) {
-    let has_sheen: HashSet<Entity> = sheens.iter().map(|(s, _)| s.track).collect();
+    let has_sheen: HashSet<Entity> = sheens.iter().map(|(s, ..)| s.track).collect();
+    let mut fill_w = [Val::ZERO; TIER_COUNT];
+    for (f, n) in &fills {
+        if let Some(w) = fill_w.get_mut(f.0) {
+            *w = n.width;
+        }
+    }
     let mut striped: HashSet<Entity> = HashSet::new();
     for (e, s) in &stripes {
         match tracks.get(s.track) {
@@ -441,7 +460,7 @@ pub fn track_decor(
         }
     }
 
-    let mut sheen_on: HashSet<Entity> = HashSet::new();
+    let mut sheen_on: HashMap<Entity, Val> = HashMap::new();
     for (e, track, fast, computed, shadow, has_glow) in &tracks {
         if !has_sheen.contains(&e) {
             spawn_sheen(&mut commands, e);
@@ -453,7 +472,7 @@ pub fn track_decor(
         let ts = game.as_ref().and_then(|g| g.0.tiers.get(track.0));
         let active = ts.is_some_and(|t| t.owned > 0 && (t.running || t.automated));
         if active && !fast {
-            sheen_on.insert(e);
+            sheen_on.insert(e, fill_w.get(track.0).copied().unwrap_or(Val::ZERO));
         }
         // Operator glow: only on tracks whose shadow FX owns (or that have none).
         let automated = ts.is_some_and(|t| t.automated && t.owned > 0);
@@ -476,13 +495,18 @@ pub fn track_decor(
                 .try_remove::<FxTrackGlow>();
         }
     }
-    for (s, mut vis) in &mut sheens {
-        let want = if sheen_on.contains(&s.track) {
+    for (s, mut vis, mut node) in &mut sheens {
+        let width = sheen_on.get(&s.track).copied();
+        vis.set_if_neq(if width.is_some() {
             Visibility::Inherited
         } else {
             Visibility::Hidden
-        };
-        vis.set_if_neq(want);
+        });
+        if let Some(w) = width
+            && node.width != w
+        {
+            node.width = w;
+        }
     }
 }
 
@@ -513,8 +537,8 @@ fn spawn_float_text(
         seq.transient(2),
         ChildOf(card),
         fx_node(Node {
-            left: percent(rng.range(38.0, 58.0)),
-            top: percent(rng.range(28.0, 40.0)),
+            left: percent(rng.range(44.0, 60.0)),
+            top: percent(rng.range(32.0, 42.0)),
             ..default()
         }),
         ZIndex(20),
@@ -552,21 +576,20 @@ pub fn floating_income(
     cards: Query<(Entity, &TierCard)>,
 ) {
     let now = time.elapsed_secs();
-    let mut touched = [false; TIER_COUNT];
     for m in reader.read() {
         if m.tier < TIER_COUNT && m.amount.is_finite() && m.amount > 0.0 {
             limiter.pending[m.tier] += m.amount;
-            touched[m.tier] = true;
         }
     }
-    if !touched.iter().any(|t| *t) {
+    // Amounts held back by the rate limit are flushed as soon as the tier may show again.
+    let due: Vec<usize> = (0..TIER_COUNT)
+        .filter(|&t| limiter.pending[t] > 0.0 && now - limiter.last[t] >= FLOAT_MIN_INTERVAL)
+        .collect();
+    if due.is_empty() {
         return;
     }
     let cards = tier_cards(&cards);
-    for tier in 0..TIER_COUNT {
-        if !touched[tier] || now - limiter.last[tier] < FLOAT_MIN_INTERVAL {
-            continue;
-        }
+    for tier in due {
         let amount = std::mem::take(&mut limiter.pending[tier]);
         limiter.last[tier] = now;
         if let Some(card) = cards[tier] {
@@ -690,6 +713,7 @@ pub fn drive_toasts(
     time: Res<Time>,
     mut queue: ResMut<ToastQueue>,
     layer: Query<Entity, With<FxLayer>>,
+    fonts: Option<Res<Fonts>>,
     mut toasts: Query<(Entity, &mut FxToast, &mut UiTransform)>,
 ) {
     let dt = time.delta_secs();
@@ -725,6 +749,15 @@ pub fn drive_toasts(
     };
     let Some(m) = queue.pending.pop_front() else {
         return;
+    };
+    // Rajdhani (UI theme) has the × glyph; Bevy's default font does not.
+    let (caption_font, title_font, text) = match fonts.as_deref() {
+        Some(f) if f.bold != Handle::default() => (f.semi(11.0), f.bold(16.0), milestone_text(m)),
+        _ => (
+            TextFont::from_font_size(11.0),
+            TextFont::from_font_size(15.0),
+            milestone_text(m).replace('×', "x"),
+        ),
     };
     commands.spawn((
         FxToast { t: 0.0 },
@@ -767,13 +800,13 @@ pub fn drive_toasts(
                 children![
                     (
                         Text::new("MILESTONE"),
-                        TextFont::from_font_size(11.0),
+                        caption_font,
                         TextColor(TEXT_MID),
                         Pickable::IGNORE,
                     ),
                     (
-                        Text::new(milestone_text(m)),
-                        TextFont::from_font_size(15.0),
+                        Text::new(text),
+                        title_font,
                         TextColor(TEXT_HI),
                         Pickable::IGNORE,
                     ),
