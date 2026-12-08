@@ -1,0 +1,110 @@
+# Builds Power Tycoon for Windows, macOS and Linux.
+# Push a tag like v0.1.0 to publish a GitHub Release with the downloads attached.
+# "Run workflow" on the Actions tab builds without publishing (files appear as run artifacts).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: macos-latest, name: macos } # Apple Silicon
+          - { os: ubuntu-latest, name: linux }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libudev-dev libwayland-dev libxkbcommon-dev libx11-dev
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist/PowerTycoon | Out-Null
+          Copy-Item target/release/power_tycoon.exe "dist/PowerTycoon/Power Tycoon.exe"
+          Copy-Item README.md, assets/fonts/OFL.txt dist/PowerTycoon/
+          Compress-Archive -Path dist/PowerTycoon -DestinationPath power-tycoon-windows.zip
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          case "$VERSION" in [0-9]*) ;; *) VERSION="0.1.0" ;; esac
+          APP="dist/Power Tycoon.app"
+          mkdir -p "$APP/Contents/MacOS"
+          cp target/release/power_tycoon "$APP/Contents/MacOS/power_tycoon"
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>Power Tycoon</string>
+            <key>CFBundleDisplayName</key><string>Power Tycoon</string>
+            <key>CFBundleIdentifier</key><string>com.powertycoon.game</string>
+            <key>CFBundleExecutable</key><string>power_tycoon</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+          cd dist && ditto -c -k --keepParent "Power Tycoon.app" ../power-tycoon-macos.zip
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p dist/power-tycoon
+          cp target/release/power_tycoon README.md assets/fonts/OFL.txt dist/power-tycoon/
+          tar -czf power-tycoon-linux.tar.gz -C dist power-tycoon
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: power-tycoon-${{ matrix.name }}
+          path: power-tycoon-${{ matrix.name }}.*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
+          body: |
+            ## Downloads
+            - **Windows:** `power-tycoon-windows.zip`. Unzip and run `Power Tycoon.exe`. If SmartScreen warns, click **More info**, then **Run anyway**.
+            - **macOS (Apple Silicon):** `power-tycoon-macos.zip`. Unzip, then right-click `Power Tycoon.app` and choose **Open** the first time.
+            - **Linux:** `power-tycoon-linux.tar.gz`. Extract and run `./power_tycoon` (needs `libxkbcommon-x11-0`).

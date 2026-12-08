@@ -4,7 +4,22 @@ An idle tycoon game about electricity. You start with a single rooftop solar pan
 
 ![Power Tycoon screenshot](docs/screenshot.png)
 
-## Play
+## Download
+
+Ready-to-run builds for Windows, macOS (Apple Silicon) and Linux are on the [Releases page](https://github.com/bradenqueen/power-click/releases). The builds aren't code-signed, so the first launch shows a warning:
+- **Windows:** click **More info**, then **Run anyway**.
+- **macOS:** right-click the app and choose **Open**.
+
+To publish a new release, push a version tag. GitHub Actions builds all three platforms and attaches them to the release.
+
+```bash
+git tag v0.1.0
+```
+```bash
+git push origin v0.1.0
+```
+
+## Build from source
 
 ```bash
 rustup update stable   # Rust 1.97.1 or newer
