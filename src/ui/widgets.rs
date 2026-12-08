@@ -56,13 +56,19 @@ pub enum Ink {
     Underline,
 }
 
+/// Single-line text (never wraps).
 pub fn label(text: impl Into<String>, font: TextFont, color: Color) -> impl Bundle {
+    (Text::new(text), font, TextColor(color), TextLayout::no_wrap(), Pickable::IGNORE)
+}
+
+/// Wrapping text.
+pub fn para(text: impl Into<String>, font: TextFont, color: Color) -> impl Bundle {
     (Text::new(text), font, TextColor(color), Pickable::IGNORE)
 }
 
 /// Text that will be recoloured by its button.
 pub fn ink(text: impl Into<String>, font: TextFont, role: Ink) -> impl Bundle {
-    (Text::new(text), font, TextColor(TEXT_HI), role, Pickable::IGNORE)
+    (Text::new(text), font, TextColor(TEXT_HI), role, TextLayout::no_wrap(), Pickable::IGNORE)
 }
 
 /// Fixed-width slot so numbers never shift the layout. `end` right-aligns the content.
@@ -112,7 +118,7 @@ pub fn column(gap: f32) -> Node {
 }
 
 /// Elevated surface. Level 0 = panel (BG_1), 1 = card (BG_2), 2 = well (BG_3).
-pub fn panel(level: u8) -> impl Bundle {
+pub fn panel(level: u8, node: Node) -> impl Bundle {
     let (bg, radius, shadow) = match level {
         0 => (BG_1, R_PANEL, panel_shadow()),
         1 => (BG_2, R_CARD, card_shadow()),
@@ -122,7 +128,7 @@ pub fn panel(level: u8) -> impl Bundle {
         Node {
             border: UiRect::all(px(1)),
             border_radius: BorderRadius::all(px(radius)),
-            ..default()
+            ..node
         },
         BackgroundColor(bg),
         BorderColor::all(LINE),
@@ -132,8 +138,14 @@ pub fn panel(level: u8) -> impl Bundle {
 
 /// Small rounded label with a tinted background.
 pub fn chip(fonts: &Fonts, text: impl Into<String>, color: Color) -> impl Bundle {
+    chip_with(fonts, text, color, Display::Flex)
+}
+
+/// `chip` with an initial display (hidden chips are toggled by sync systems).
+pub fn chip_with(fonts: &Fonts, text: impl Into<String>, color: Color, display: Display) -> impl Bundle {
     (
         Node {
+            display,
             padding: UiRect::axes(px(6), px(1)),
             border: UiRect::all(px(1)),
             border_radius: BorderRadius::all(px(R_CHIP)),
@@ -210,7 +222,7 @@ pub fn spawn_afford_dot(p: &mut ChildSpawnerCommands) {
         Ink::Dot,
         Pickable::IGNORE,
     ))
-    .with_children(|p| spawn_check(p, 10.0, BG_0, Pickable::IGNORE));
+    .with_children(|p| spawn_check(p, 10.0, BG_0, ()));
 }
 
 /// Toggle a node's display only when needed.
@@ -299,7 +311,7 @@ pub fn style_buttons(
                     Some((tweak(ENERGY), tweak(ENERGY_DIM))),
                     if hov { TEXT_HI.with_alpha(0.7) } else { ENERGY.with_alpha(0.7) },
                     BG_0,
-                    BG_0.with_alpha(0.85),
+                    BG_0,
                     true,
                     Color::NONE,
                 ),

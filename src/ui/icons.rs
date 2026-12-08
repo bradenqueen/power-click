@@ -347,14 +347,15 @@ pub fn spawn_bolt(p: &mut ChildSpawnerCommands, size: f32, c: Color) {
         Pickable::IGNORE,
     ))
     .with_children(|p| {
-        p.spawn(s(11.0 * u, 0.0, 5.0 * u, 13.0 * u).rot(22.0).c(c).b());
-        p.spawn(s(6.0 * u, 10.0 * u, 13.0 * u, 4.0 * u).rot(-12.0).c(c).b());
-        p.spawn(s(8.0 * u, 11.0 * u, 5.0 * u, 13.0 * u).rot(22.0).c(c).b());
+        // Upper stroke "/" ending left of centre, a jog to the right, lower stroke "/" to the tip.
+        p.spawn(s(12.0 * u, 0.5 * u, 6.0 * u, 13.0 * u).rot(24.0).r(1.0).c(c).b());
+        p.spawn(s(6.5 * u, 10.0 * u, 12.0 * u, 4.0 * u).r(1.0).c(c).b());
+        p.spawn(s(7.5 * u, 11.0 * u, 5.0 * u, 13.0 * u).rot(24.0).r(1.0).c(c).b());
     });
 }
 
 /// Check mark in a `size`×`size` box. Its strokes carry `tag` so callers can recolour them.
-pub fn spawn_check(p: &mut ChildSpawnerCommands, size: f32, c: Color, tag: impl Component + Clone) {
+pub fn spawn_check(p: &mut ChildSpawnerCommands, size: f32, c: Color, tag: impl Bundle + Clone) {
     let u = size / 16.0;
     let t = (2.6 * u).max(2.0);
     p.spawn((

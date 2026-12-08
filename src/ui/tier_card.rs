@@ -74,17 +74,17 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
     let acc = accent(tier);
     p.spawn((
         TierCard(tier),
-        panel(1),
-        Node {
-            height: px(CARD_H),
-            padding: UiRect::all(px(CARD_PAD)),
-            column_gap: px(SP_3),
-            flex_direction: FlexDirection::Row,
-            border: UiRect::all(px(1)),
-            border_radius: BorderRadius::all(px(R_CARD)),
-            min_width: px(0),
-            ..default()
-        },
+        panel(
+            1,
+            Node {
+                height: px(CARD_H),
+                padding: UiRect::all(px(CARD_PAD)),
+                column_gap: px(SP_3),
+                flex_direction: FlexDirection::Row,
+                min_width: px(0),
+                ..default()
+            },
+        ),
         BackgroundGradient::default(),
     ))
     .with_children(|p| {
@@ -132,29 +132,13 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
             // Status chips under the badge.
             p.spawn((
                 TapHint(tier),
-                chip(fonts, "TAP", ELECTRIC),
-                Node {
-                    padding: UiRect::axes(px(8), px(1)),
-                    border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(R_CHIP)),
-                    display: Display::None,
-                    ..default()
-                },
+                chip_with(fonts, "TAP", ELECTRIC, Display::None),
             ));
             p.spawn((
                 AutoChip(tier),
                 UiTransform::IDENTITY,
-                chip(fonts, "AUTO", ENERGY),
-                Node {
-                    padding: UiRect::axes(px(6), px(1)),
-                    border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(R_CHIP)),
-                    display: Display::None,
-                    ..default()
-                },
+                chip_with(fonts, "AUTO", ENERGY, Display::None),
             ));
-            p.spawn((vo(tier, V_HIDDEN), Node { margin: UiRect::top(px(2)), ..default() }, Pickable::IGNORE))
-                .with_children(|p| spawn_lock(p, TEXT_LO.with_alpha(0.6)));
         });
 
         // ---- Right column ----
@@ -241,10 +225,10 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
 
             // Row C: timer + next milestone.
             p.spawn((Node { height: px(14), ..row(SP_2) }, Pickable::IGNORE)).with_children(|p| {
-                p.spawn((vo(tier, V_OWNED), slot(SLOT_TIMER - 8.0, false))).with_children(|p| {
+                p.spawn((vo(tier, V_OWNED), slot(SLOT_TIMER, false))).with_children(|p| {
                     p.spawn((label("00:00.0", fonts.mono(FS_LABEL - 1.0), TEXT_MID), ct(tier, CardTextKind::Timer)));
                 });
-                p.spawn((vo(tier, V_OWNED), label("", fonts.semi(FS_CAPTION + 1.0), TEXT_LO), ct(tier, CardTextKind::MilestoneHint)));
+                p.spawn((vo(tier, V_OWNED), label("", fonts.semi(FS_CAPTION + 1.0), TEXT_MID.with_alpha(0.8)), ct(tier, CardTextKind::MilestoneHint)));
                 p.spawn(spacer());
                 p.spawn((
                     vo(tier, V_OWNED),
@@ -272,8 +256,8 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                     ));
                 });
                 let c = TIERS[tier];
-                let info = format!("{} / cycle  ·  {}", fmt_money(c.base_revenue), fmt_duration(c.cycle_secs));
-                p.spawn((vo(tier, V_BUILD), label(info, fonts.mono(FS_CAPTION), TEXT_LO)));
+                let info = format!("Earns {} per unit every {}s", fmt_money(c.base_revenue), c.cycle_secs);
+                p.spawn((vo(tier, V_BUILD), label(info, fonts.semi(FS_CAPTION + 1.0), TEXT_LO)));
             });
 
             // Row D: buy/build button + hire button or operator caption.
@@ -350,7 +334,7 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 ))
                 .with_children(|p| {
                     p.spawn((row(SP_1), Pickable::IGNORE)).with_children(|p| {
-                        spawn_check(p, 12.0, ENERGY, Pickable::IGNORE);
+                        spawn_check(p, 12.0, ENERGY, ());
                         p.spawn(label(TIERS[tier].operator_name, fonts.bold(FS_LABEL), TEXT_HI));
                     });
                     p.spawn(label("operator on duty", fonts.semi(FS_CAPTION), TEXT_LO));
@@ -400,16 +384,16 @@ pub fn sync_card_views(
             TierView::Owned => {
                 bg.0 = BG_2;
                 *grad = BackgroundGradient::from(LinearGradient::to_right(vec![
-                    ColorStop::percent(acc.with_alpha(0.13), 0),
-                    ColorStop::percent(acc.with_alpha(0.0), 45),
+                    ColorStop::percent(acc.with_alpha(0.09), 0),
+                    ColorStop::percent(acc.with_alpha(0.0), 60),
                 ]));
                 *border = BorderColor::all(LINE);
             }
             TierView::Buildable => {
                 bg.0 = BG_1;
                 *grad = BackgroundGradient::from(LinearGradient::to_right(vec![
-                    ColorStop::percent(acc.with_alpha(0.06), 0),
-                    ColorStop::percent(acc.with_alpha(0.0), 40),
+                    ColorStop::percent(acc.with_alpha(0.05), 0),
+                    ColorStop::percent(acc.with_alpha(0.0), 50),
                 ]));
                 *border = BorderColor::all(acc.with_alpha(0.35));
             }
