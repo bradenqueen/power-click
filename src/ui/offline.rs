@@ -30,7 +30,11 @@ pub fn fmt_away(secs: f64) -> String {
     }
 }
 
-pub fn spawn_modal(mut commands: Commands, fonts: Option<Res<Fonts>>, report: Option<Res<OfflineReport>>) {
+pub fn spawn_modal(
+    mut commands: Commands,
+    fonts: Option<Res<Fonts>>,
+    report: Option<Res<OfflineReport>>,
+) {
     let fonts = fonts.map(|f| f.clone()).unwrap_or_default();
     let report = report.map(|r| *r).unwrap_or_default();
     commands
@@ -168,7 +172,11 @@ pub fn roll_up(time: Res<Time>, mut q: Query<(&mut OfflineAmount, &mut Text)>) {
         a.elapsed = (a.elapsed + time.delta_secs()).min(ROLL_SECS);
         let t = a.elapsed / ROLL_SECS;
         let e = 1.0 - (1.0 - t).powi(3);
-        let v = if t >= 1.0 { a.target } else { a.target * e as f64 };
+        let v = if t >= 1.0 {
+            a.target
+        } else {
+            a.target * e as f64
+        };
         set_text(&mut text, &format!("+{}", fmt_money(v)));
     }
 }

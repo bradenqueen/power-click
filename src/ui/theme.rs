@@ -143,11 +143,23 @@ pub fn ink_on(c: Color) -> Color {
 }
 
 pub fn card_shadow() -> BoxShadow {
-    BoxShadow::new(Color::srgba(0.0, 0.0, 0.0, 0.5), px(0), px(4), px(0), px(12))
+    BoxShadow::new(
+        Color::srgba(0.0, 0.0, 0.0, 0.5),
+        px(0),
+        px(4),
+        px(0),
+        px(12),
+    )
 }
 
 pub fn panel_shadow() -> BoxShadow {
-    BoxShadow::new(Color::srgba(0.0, 0.0, 0.0, 0.6), px(0), px(8), px(0), px(24))
+    BoxShadow::new(
+        Color::srgba(0.0, 0.0, 0.0, 0.6),
+        px(0),
+        px(8),
+        px(0),
+        px(24),
+    )
 }
 
 pub fn vgrad(top: Color, bottom: Color) -> BackgroundGradient {

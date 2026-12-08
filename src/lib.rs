@@ -1,6 +1,4 @@
 //! Power Tycoon: an idle energy-utility tycoon.
-// Remove once all modules are implemented (CP2).
-#![allow(dead_code, unused_variables, unused_imports)]
 
 pub mod dev;
 pub mod economy;

@@ -48,7 +48,8 @@ impl Plugin for UiPlugin {
                     (
                         tier_card::sync_card_views,
                         tier_card::sync_card_texts,
-                        tier_card::sync_card_state,
+                        tier_card::sync_card_bars,
+                        tier_card::sync_card_chips,
                         sync_affordability,
                         hud::sync_hud,
                         hud::sync_buy_mode,
@@ -59,8 +60,6 @@ impl Plugin for UiPlugin {
                         side_panel::sync_stats,
                         offline::roll_up,
                         responsive,
-                        debug_sizes,
-                        debug_narrow,
                     ),
                     widgets::style_buttons,
                 )
@@ -311,35 +310,108 @@ fn responsive(
     for mut node in &mut grid {
         node.grid_template_columns = vec![RepeatedGridTrack::flex(cols, 1.0)];
     }
-    let pw = if w < NARROW_PANEL_MAX_W { SIDE_PANEL_W_NARROW } else { SIDE_PANEL_W };
+    let pw = if w < NARROW_PANEL_MAX_W {
+        SIDE_PANEL_W_NARROW
+    } else {
+        SIDE_PANEL_W
+    };
     for mut node in &mut panel {
         node.width = px(pw);
     }
 }
 
-#[allow(dead_code)]
-fn debug_sizes(q: Query<(Entity, &ComputedNode, Option<&TierGrid>, Option<&SidePanel>, Option<&ScrollArea>)>, roots: Query<(Entity, &ComputedNode, &Node), Without<ChildOf>>, mut n: Local<u32>) {
-    *n += 1;
-    if *n != 30 {
-        return;
-    }
-    for (e, c, node) in &roots {
-        info!("DBG ROOT {e:?} size={:?} h={:?}", c.size(), node.height);
-    }
-    for (e, c, g, s, a) in &q {
-        if g.is_some() || s.is_some() || a.is_some() {
-            info!("DBG {e:?} grid={} side={} scroll={} size={:?} content={:?}", g.is_some(), s.is_some(), a.is_some(), c.size(), c.content_size());
-        }
-    }
-}
+#[cfg(test)]
+mod tests {
+    use super::markers::{BuyButton, BuyModeButton, TierBadge};
+    use super::*;
+    use crate::economy::EconomyPlugin;
+    use crate::economy::model::BuyMode;
+    use bevy::state::app::StatesPlugin;
+    use bevy::ui_widgets::Activate;
 
-// TEMP-DEBUG
-fn debug_narrow(mut windows: Query<&mut Window, With<PrimaryWindow>>, mut done: Local<bool>) {
-    if *done || std::env::var("PT_NARROW").is_err() {
-        return;
+    fn app() -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, StatesPlugin))
+            .init_state::<AppState>()
+            .init_resource::<crate::state::OfflineReport>();
+        crate::messages::add_messages(&mut app);
+        app.configure_sets(
+            Update,
+            (GameSet::Input, GameSet::Economy, GameSet::Ui, GameSet::Fx).chain(),
+        )
+        .add_plugins((EconomyPlugin, UiPlugin));
+        app.update();
+        app.world_mut()
+            .resource_mut::<NextState<AppState>>()
+            .set(AppState::Playing);
+        app.update();
+        app
     }
-    *done = true;
-    for mut w in &mut windows {
-        w.resolution.set(1024.0, 640.0);
+
+    fn find<C: Component>(app: &mut App, pred: impl Fn(&C) -> bool) -> Entity {
+        let mut q = app.world_mut().query::<(Entity, &C)>();
+        q.iter(app.world())
+            .find(|(_, c)| pred(c))
+            .map(|(e, _)| e)
+            .expect("entity")
+    }
+
+    #[test]
+    fn screen_spawns_once_with_all_cards() {
+        let mut app = app();
+        app.update();
+        let mut q = app.world_mut().query::<&markers::TierCard>();
+        assert_eq!(q.iter(app.world()).count(), TIER_COUNT);
+    }
+
+    #[test]
+    fn buttons_write_requests() {
+        let mut app = app();
+        app.world_mut().resource_mut::<Game>().0.cash = 1e6;
+        let buy = find::<BuyButton>(&mut app, |b| b.0 == 0);
+        app.world_mut().trigger(Activate { entity: buy });
+        app.update();
+        app.update();
+        assert_eq!(app.world().resource::<Game>().0.tiers[0].owned, 2);
+
+        let mode = find::<BuyModeButton>(&mut app, |b| b.0 == BuyMode::X10);
+        app.world_mut().trigger(Activate { entity: mode });
+        app.update();
+        app.update();
+        assert_eq!(app.world().resource::<Game>().0.buy_mode, BuyMode::X10);
+
+        let badge = find::<TierBadge>(&mut app, |b| b.0 == 0);
+        app.world_mut().trigger(Activate { entity: badge });
+        app.update();
+        app.update();
+        let t = &app.world().resource::<Game>().0.tiers[0];
+        assert!(t.running || t.progress > 0.0 || app.world().resource::<Game>().0.cash > 0.0);
+    }
+
+    #[test]
+    fn offline_modal_collects() {
+        let mut app = app();
+        app.world_mut()
+            .insert_resource(crate::state::OfflineReport {
+                secs: 120.0,
+                earned: 50.0,
+            });
+        app.world_mut()
+            .resource_mut::<NextState<AppState>>()
+            .set(AppState::OfflineReport);
+        app.update();
+        let mut q = app.world_mut().query::<&markers::OfflineModal>();
+        assert_eq!(q.iter(app.world()).count(), 1);
+        let collect =
+            find::<widgets::ButtonStyle>(&mut app, |s| *s == widgets::ButtonStyle::Primary);
+        app.world_mut().trigger(Activate { entity: collect });
+        app.update();
+        app.update();
+        assert_eq!(
+            *app.world().resource::<State<AppState>>().get(),
+            AppState::Playing
+        );
+        let mut q = app.world_mut().query::<&markers::OfflineBackdrop>();
+        assert_eq!(q.iter(app.world()).count(), 0);
     }
 }

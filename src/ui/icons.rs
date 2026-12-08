@@ -166,19 +166,23 @@ pub fn spawn_tier_glyph(p: &mut ChildSpawnerCommands, tier: usize, hidden: bool,
 }
 
 fn solar(p: &mut ChildSpawnerCommands, k: Ink) {
-    // House body under the panel.
-    p.spawn(s(4.0, 22.0, 32.0, 16.0).r(2.0).c(k.b.with_alpha(0.35)).b());
-    // Panel frame + 3×2 cells.
-    p.spawn(s(2.0, 12.0, 36.0, 22.0).r(3.0).c(k.a).b());
-    for row in 0..2 {
-        for col in 0..3 {
-            let x = 5.0 + col as f32 * 11.0;
-            let y = 15.0 + row as f32 * 9.0;
-            p.spawn(s(x, y, 10.0, 8.0).r(1.5).c(k.cell).b());
-        }
-    }
-    // Roof line.
-    p.spawn(s(0.0, 4.0, 40.0, 6.0).r(2.0).rot(-15.0).c(k.a).b());
+    // House wall under the roof.
+    p.spawn(s(7.0, 27.0, 26.0, 13.0).c(k.a.with_alpha(0.45)).b());
+    p.spawn(s(17.0, 31.0, 6.0, 9.0).r(1.0).c(k.a).b());
+    // Roof.
+    p.spawn(s(0.0, 23.0, 40.0, 6.0).r(2.0).rot(-15.0).c(k.a).b());
+    // Panel: 3×2 dark-blue cells with 2 px gaps on a frame, tilted with the roof.
+    p.spawn((s(3.0, 4.0, 34.0, 18.0).c(Color::NONE).rot(-15.0).b(),))
+        .with_children(|p| {
+            p.spawn(s(-1.0, -1.0, 36.0, 20.0).r(2.0).c(k.a).b());
+            for row in 0..2 {
+                for col in 0..3 {
+                    let x = 1.0 + col as f32 * 11.0;
+                    let y = 1.0 + row as f32 * 8.5;
+                    p.spawn(s(x, y, 10.0, 7.5).r(1.0).c(k.cell).b());
+                }
+            }
+        });
 }
 
 fn diesel(p: &mut ChildSpawnerCommands, k: Ink) {
@@ -266,13 +270,30 @@ fn gas(p: &mut ChildSpawnerCommands, k: Ink) {
     // Building at the base.
     p.spawn(s(2.0, 28.0, 14.0, 12.0).r(1.0).c(k.a.with_alpha(0.75)).b());
     // Chimney with bands.
-    p.spawn(s(18.0, 14.0, 16.0, 26.0).radius(BorderRadius::px(2.0, 2.0, 0.0, 0.0)).c(k.a).b());
+    p.spawn(
+        s(18.0, 14.0, 16.0, 26.0)
+            .radius(BorderRadius::px(2.0, 2.0, 0.0, 0.0))
+            .c(k.a)
+            .b(),
+    );
     p.spawn(s(18.0, 19.0, 16.0, 3.0).c(k.b.with_alpha(0.45)).b());
     p.spawn(s(18.0, 26.0, 16.0, 3.0).c(k.b.with_alpha(0.45)).b());
     // Flame: teardrops (three rounded corners) rotated 45° so the sharp corner points up.
     let tear = |sz: f32| BorderRadius::px(0.0, sz, sz, sz);
-    p.spawn(s(20.0, 1.0, 12.0, 12.0).radius(tear(6.0)).rot(45.0).c(k.flame_o).b());
-    p.spawn(s(22.5, 5.0, 7.0, 7.0).radius(tear(3.5)).rot(45.0).c(k.flame_y).b());
+    p.spawn(
+        s(20.0, 1.0, 12.0, 12.0)
+            .radius(tear(6.0))
+            .rot(45.0)
+            .c(k.flame_o)
+            .b(),
+    );
+    p.spawn(
+        s(22.5, 5.0, 7.0, 7.0)
+            .radius(tear(3.5))
+            .rot(45.0)
+            .c(k.flame_y)
+            .b(),
+    );
 }
 
 fn nuclear(p: &mut ChildSpawnerCommands, k: Ink) {
@@ -302,10 +323,11 @@ fn nuclear(p: &mut ChildSpawnerCommands, k: Ink) {
 }
 
 fn transmission(p: &mut ChildSpawnerCommands, k: Ink) {
-    // Lattice legs at ±25° around the pylon.
-    p.spawn(s(18.5, 9.0, 3.0, 31.0).rot(25.0).c(k.a).b());
-    p.spawn(s(18.5, 9.0, 3.0, 31.0).rot(-25.0).c(k.a).b());
-    p.spawn(s(18.0, 4.0, 4.0, 34.0).r(1.0).c(k.a).b());
+    // Lattice legs splaying from the top of the pylon.
+    p.spawn(s(13.6, 6.0, 3.0, 33.0).rot(18.0).c(k.a).b());
+    p.spawn(s(23.4, 6.0, 3.0, 33.0).rot(-18.0).c(k.a).b());
+    p.spawn(s(18.0, 3.0, 4.0, 35.0).r(1.0).c(k.a.with_alpha(0.6)).b());
+    p.spawn(s(10.0, 38.0, 20.0, 2.0).r(1.0).c(k.a).b());
     // Crossbars.
     p.spawn(s(6.0, 9.0, 28.0, 3.0).r(1.0).c(k.a).b());
     p.spawn(s(10.0, 17.0, 20.0, 3.0).r(1.0).c(k.a).b());
@@ -347,10 +369,28 @@ pub fn spawn_bolt(p: &mut ChildSpawnerCommands, size: f32, c: Color) {
         Pickable::IGNORE,
     ))
     .with_children(|p| {
-        // Upper stroke "/" ending left of centre, a jog to the right, lower stroke "/" to the tip.
-        p.spawn(s(12.0 * u, 0.5 * u, 6.0 * u, 13.0 * u).rot(24.0).r(1.0).c(c).b());
-        p.spawn(s(6.5 * u, 10.0 * u, 12.0 * u, 4.0 * u).r(1.0).c(c).b());
-        p.spawn(s(7.5 * u, 11.0 * u, 5.0 * u, 13.0 * u).rot(24.0).r(1.0).c(c).b());
+        // Upper stroke down-left, a jog to the right, then the lower stroke down-left to the tip.
+        p.spawn(
+            s(8.5 * u, -0.2 * u, 5.5 * u, 14.4 * u)
+                .rot(34.0)
+                .r(1.0)
+                .c(c)
+                .b(),
+        );
+        p.spawn(
+            s(5.5 * u, 10.0 * u, 13.0 * u, 4.5 * u)
+                .rot(-8.0)
+                .r(1.0)
+                .c(c)
+                .b(),
+        );
+        p.spawn(
+            s(10.75 * u, 9.8 * u, 4.5 * u, 14.4 * u)
+                .rot(34.0)
+                .r(1.0)
+                .c(c)
+                .b(),
+        );
     });
 }
 
@@ -368,8 +408,14 @@ pub fn spawn_check(p: &mut ChildSpawnerCommands, size: f32, c: Color, tag: impl 
         Pickable::IGNORE,
     ))
     .with_children(|p| {
-        p.spawn((s(2.0 * u, 7.5 * u, t, 6.5 * u).rot(-45.0).c(c).r(1.0).b(), tag.clone()));
-        p.spawn((s(8.0 * u, 2.0 * u, t, 12.5 * u).rot(40.0).c(c).r(1.0).b(), tag));
+        p.spawn((
+            s(2.0 * u, 7.5 * u, t, 6.5 * u).rot(-45.0).c(c).r(1.0).b(),
+            tag.clone(),
+        ));
+        p.spawn((
+            s(8.0 * u, 2.0 * u, t, 12.5 * u).rot(40.0).c(c).r(1.0).b(),
+            tag,
+        ));
     });
 }
 
@@ -385,7 +431,12 @@ pub fn spawn_lock(p: &mut ChildSpawnerCommands, c: Color) {
         Pickable::IGNORE,
     ))
     .with_children(|p| {
-        p.spawn(s(3.0, 0.0, 8.0, 10.0).radius(BorderRadius::px(4.0, 4.0, 0.0, 0.0)).ring(2.0, c).b());
+        p.spawn(
+            s(3.0, 0.0, 8.0, 10.0)
+                .radius(BorderRadius::px(4.0, 4.0, 0.0, 0.0))
+                .ring(2.0, c)
+                .b(),
+        );
         p.spawn(s(0.0, 7.0, 14.0, 9.0).r(2.0).c(c).b());
     });
 }

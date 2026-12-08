@@ -57,8 +57,8 @@ const HOVER_RATE: f32 = 18.0;
 const POP_SECS: f32 = 0.18;
 const POP_AMOUNT: f32 = 0.06;
 const GLOW_PERIOD: f32 = 1.2;
-const GLOW_MIN: f32 = 0.25;
-const GLOW_MAX: f32 = 0.7;
+const GLOW_MIN: f32 = 0.15;
+const GLOW_MAX: f32 = 0.45;
 const FLOAT_MIN_INTERVAL: f32 = 0.25; // 4 per second per tier
 const FLOAT_RISE: f32 = 40.0;
 const FLOAT_SECS: f32 = 0.9;
@@ -265,7 +265,7 @@ impl ButtonFeel {
 }
 
 fn glow_shadow(alpha: f32) -> BoxShadow {
-    BoxShadow::new(ENERGY.with_alpha(alpha), px(0), px(0), px(2), px(14))
+    BoxShadow::new(ENERGY.with_alpha(alpha), px(0), px(0), px(0), px(8))
 }
 
 /// Registers new buttons (adds `ButtonFeel`, `ScaleMul`, and a `BoxShadow` if missing).

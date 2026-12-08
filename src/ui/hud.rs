@@ -46,12 +46,25 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             bottom: ELECTRIC.with_alpha(0.35),
             ..BorderColor::DEFAULT
         },
-        BoxShadow::new(Color::srgba(0.0, 0.0, 0.0, 0.45), px(0), px(2), px(0), px(16)),
+        BoxShadow::new(
+            Color::srgba(0.0, 0.0, 0.0, 0.45),
+            px(0),
+            px(2),
+            px(0),
+            px(16),
+        ),
         ZIndex(2),
     ))
     .with_children(|p| {
         // Logo.
-        p.spawn((Node { width: px(250), ..row(SP_3) }, Pickable::IGNORE)).with_children(|p| {
+        p.spawn((
+            Node {
+                width: px(250),
+                ..row(SP_3)
+            },
+            Pickable::IGNORE,
+        ))
+        .with_children(|p| {
             p.spawn((
                 Node {
                     width: px(38),
@@ -69,11 +82,16 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             ))
             .with_children(|p| spawn_bolt(p, 24.0, MONEY));
             p.spawn((column(0.0), Pickable::IGNORE)).with_children(|p| {
-                p.spawn((row(SP_1 + 2.0), Pickable::IGNORE)).with_children(|p| {
-                    p.spawn(label("POWER", fonts.bold(FS_H1 + 2.0), TEXT_HI));
-                    p.spawn(label("TYCOON", fonts.bold(FS_H1 + 2.0), ELECTRIC));
-                });
-                p.spawn(label("GRID OPERATIONS CONSOLE", fonts.semi(FS_CAPTION - 1.0), TEXT_LO));
+                p.spawn((row(SP_1 + 2.0), Pickable::IGNORE))
+                    .with_children(|p| {
+                        p.spawn(label("POWER", fonts.bold(FS_H1 + 2.0), TEXT_HI));
+                        p.spawn(label("TYCOON", fonts.bold(FS_H1 + 2.0), ELECTRIC));
+                    });
+                p.spawn(label(
+                    "GRID OPERATIONS CONSOLE",
+                    fonts.semi(FS_CAPTION - 1.0),
+                    TEXT_LO,
+                ));
             });
         });
 
@@ -97,7 +115,10 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 },
                 CashLabel,
             ));
-            p.spawn((label("", fonts.semi(FS_CAPTION + 1.0), TEXT_LO), CashCaption));
+            p.spawn((
+                label("", fonts.semi(FS_CAPTION + 1.0), TEXT_LO),
+                CashCaption,
+            ));
         });
 
         p.spawn((
@@ -122,17 +143,34 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         ))
         .with_children(|p| {
             p.spawn(label("INCOME", fonts.bold(FS_CAPTION), TEXT_LO));
-            p.spawn((label("+$0.00/s", fonts.mono(FS_TITLE + 2.0), ENERGY), IncomeLabel));
+            p.spawn((
+                label("+$0.00/s", fonts.mono(FS_TITLE + 2.0), ENERGY),
+                IncomeLabel,
+            ));
         });
 
         p.spawn(spacer());
 
         // "✓ Saved" blip.
-        p.spawn((Node { width: px(90), justify_content: JustifyContent::FlexEnd, ..row(SP_1 + 2.0) }, Pickable::IGNORE))
-            .with_children(|p| {
-                spawn_check(p, 14.0, ENERGY.with_alpha(0.0), SavedInk);
-                p.spawn((label("Saved", fonts.semi(FS_LABEL + 1.0), TEXT_MID.with_alpha(0.0)), SavedInk));
-            });
+        p.spawn((
+            Node {
+                width: px(90),
+                justify_content: JustifyContent::FlexEnd,
+                ..row(SP_1 + 2.0)
+            },
+            Pickable::IGNORE,
+        ))
+        .with_children(|p| {
+            spawn_check(p, 14.0, ENERGY.with_alpha(0.0), SavedInk);
+            p.spawn((
+                label(
+                    "Saved",
+                    fonts.semi(FS_LABEL + 1.0),
+                    TEXT_MID.with_alpha(0.0),
+                ),
+                SavedInk,
+            ));
+        });
     });
 }
 
@@ -175,7 +213,11 @@ pub fn spawn_buy_mode_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 }),
             ))
             .with_children(|p| {
-                p.spawn(ink(mode.label().replace('x', "×"), fonts.bold(FS_BODY), Ink::Label));
+                p.spawn(ink(
+                    mode.label().replace('x', "×"),
+                    fonts.bold(FS_BODY),
+                    Ink::Label,
+                ));
             });
         }
         p.spawn((
@@ -232,7 +274,11 @@ pub fn sync_hud(
     for mut t in &mut cash {
         set_text(&mut t, &fmt_money(v));
     }
-    let long = if v >= 1e3 { fmt_money_long(v).to_uppercase() } else { "CASH ON HAND".to_string() };
+    let long = if v >= 1e3 {
+        fmt_money_long(v).to_uppercase()
+    } else {
+        "CASH ON HAND".to_string()
+    };
     for mut t in &mut caption {
         set_text(&mut t, &long);
     }
@@ -257,7 +303,7 @@ pub fn saved_blip(
     time: Res<Time>,
     mut timer: ResMut<SavedBlipTimer>,
     mut texts: Query<&mut TextColor, With<SavedInk>>,
-    mut strokes: Query<&mut BackgroundColor, With<SavedInk>>,
+    mut strokes: Query<&mut BackgroundColor, (With<SavedInk>, Without<Text>)>,
 ) {
     if saved.read().count() > 0 {
         timer.t = Some(0.0);

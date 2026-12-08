@@ -1,9 +1,9 @@
 //! Tier cards: spawned once, variants (Owned / Buildable / Hidden) toggled in place.
+use super::UiSnapshot;
 use super::icons::{spawn_check, spawn_lock, spawn_tier_glyph};
 use super::markers::*;
 use super::theme::*;
 use super::widgets::*;
-use super::UiSnapshot;
 use crate::economy::data::{FAST_VISUAL_CYCLE_SECS, SPEED_MILESTONES, TIERS};
 use crate::economy::format::{fmt_duration, fmt_money};
 use crate::economy::model::{Milestone, TierView};
@@ -119,13 +119,19 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 BackgroundColor(Color::NONE),
                 BorderColor::all(acc.with_alpha(0.6)),
                 vgrad(acc, shade(acc, 0.55)),
-                observe(move |_: On<Activate>, mut w: MessageWriter<StartCycleRequested>| {
-                    w.write(StartCycleRequested { tier });
-                }),
+                observe(
+                    move |_: On<Activate>, mut w: MessageWriter<StartCycleRequested>| {
+                        w.write(StartCycleRequested { tier });
+                    },
+                ),
             ))
             .with_children(|p| {
-                p.spawn((vo(tier, V_OWNED | V_BUILD), Node::default(), Pickable::IGNORE))
-                    .with_children(|p| spawn_tier_glyph(p, tier, false, true));
+                p.spawn((
+                    vo(tier, V_OWNED | V_BUILD),
+                    Node::default(),
+                    Pickable::IGNORE,
+                ))
+                .with_children(|p| spawn_tier_glyph(p, tier, false, true));
                 p.spawn((vo(tier, V_HIDDEN), Node::default(), Pickable::IGNORE))
                     .with_children(|p| spawn_tier_glyph(p, tier, true, false));
             });
@@ -154,16 +160,36 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
         ))
         .with_children(|p| {
             // Row A: title + owned count / state chip.
-            p.spawn((Node { height: px(22), ..row(SP_1) }, Pickable::IGNORE)).with_children(|p| {
-                p.spawn((label(TIERS[tier].name, fonts.bold(FS_TITLE), TEXT_HI), ct(tier, CardTextKind::Title)));
+            p.spawn((
+                Node {
+                    height: px(22),
+                    ..row(SP_1)
+                },
+                Pickable::IGNORE,
+            ))
+            .with_children(|p| {
+                p.spawn((
+                    label(TIERS[tier].name, fonts.bold(FS_TITLE), TEXT_HI),
+                    ct(tier, CardTextKind::Title),
+                ));
                 p.spawn(spacer());
-                p.spawn((vo(tier, V_OWNED), Node { align_items: AlignItems::Center, ..row(0.0) }, Pickable::IGNORE))
-                    .with_children(|p| {
-                        p.spawn(label("×", fonts.bold(FS_BODY), TEXT_LO));
-                        p.spawn(slot(SLOT_OWNED - 14.0, false)).with_children(|p| {
-                            p.spawn((label("0", fonts.mono(FS_BODY + 1.0), TEXT_HI), ct(tier, CardTextKind::Owned)));
-                        });
+                p.spawn((
+                    vo(tier, V_OWNED),
+                    Node {
+                        align_items: AlignItems::Center,
+                        ..row(0.0)
+                    },
+                    Pickable::IGNORE,
+                ))
+                .with_children(|p| {
+                    p.spawn(label("×", fonts.bold(FS_BODY), TEXT_LO));
+                    p.spawn(slot(SLOT_OWNED - 14.0, false)).with_children(|p| {
+                        p.spawn((
+                            label("0", fonts.mono(FS_BODY + 1.0), TEXT_HI),
+                            ct(tier, CardTextKind::Owned),
+                        ));
                     });
+                });
                 p.spawn((vo(tier, V_BUILD), Node::default(), Pickable::IGNORE))
                     .with_children(|p| {
                         p.spawn(chip(fonts, "NOT BUILT", acc));
@@ -175,7 +201,14 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
             });
 
             // Row B: progress track + revenue (owned) / info line (locked).
-            p.spawn((Node { height: px(20), ..row(SP_2) }, Pickable::IGNORE)).with_children(|p| {
+            p.spawn((
+                Node {
+                    height: px(20),
+                    ..row(SP_2)
+                },
+                Pickable::IGNORE,
+            ))
+            .with_children(|p| {
                 p.spawn((
                     vo(tier, V_OWNED),
                     ProgressTrack(tier),
@@ -189,9 +222,11 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                     },
                     BackgroundColor(WELL),
                     BorderColor::all(LINE),
-                    observe(move |_: On<PointerClick>, mut w: MessageWriter<StartCycleRequested>| {
-                        w.write(StartCycleRequested { tier });
-                    }),
+                    observe(
+                        move |_: On<PointerClick>, mut w: MessageWriter<StartCycleRequested>| {
+                            w.write(StartCycleRequested { tier });
+                        },
+                    ),
                 ))
                 .with_children(|p| {
                     p.spawn((
@@ -209,26 +244,51 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                         Pickable::IGNORE,
                     ));
                 });
-                p.spawn((vo(tier, V_OWNED), slot(SLOT_COST, true))).with_children(|p| {
-                    p.spawn((label("$0", fonts.mono(FS_BODY - 1.0), MONEY), ct(tier, CardTextKind::Revenue)));
-                    p.spawn(label("/cyc", fonts.semi(FS_CAPTION), TEXT_LO));
-                });
+                p.spawn((vo(tier, V_OWNED), slot(SLOT_COST, true)))
+                    .with_children(|p| {
+                        p.spawn((
+                            label("$0", fonts.mono(FS_BODY - 1.0), MONEY),
+                            ct(tier, CardTextKind::Revenue),
+                        ));
+                        p.spawn(label("/cyc", fonts.semi(FS_CAPTION), TEXT_LO));
+                    });
                 let unit = TIERS[tier].unit_name;
                 let build_line = format!("Build your first {unit} to start generating");
-                p.spawn((vo(tier, V_BUILD), label(build_line, fonts.semi(FS_LABEL), TEXT_MID)));
+                p.spawn((
+                    vo(tier, V_BUILD),
+                    label(build_line, fonts.semi(FS_LABEL), TEXT_MID),
+                ));
                 let hint = match tier {
                     0 => "Locked".to_string(),
                     _ => format!("Build {} to reveal", TIERS[tier - 1].name),
                 };
-                p.spawn((vo(tier, V_HIDDEN), label(hint, fonts.semi(FS_LABEL), TEXT_LO)));
+                p.spawn((
+                    vo(tier, V_HIDDEN),
+                    label(hint, fonts.semi(FS_LABEL), TEXT_LO),
+                ));
             });
 
             // Row C: timer + next milestone.
-            p.spawn((Node { height: px(14), ..row(SP_2) }, Pickable::IGNORE)).with_children(|p| {
-                p.spawn((vo(tier, V_OWNED), slot(SLOT_TIMER, false))).with_children(|p| {
-                    p.spawn((label("00:00.0", fonts.mono(FS_LABEL - 1.0), TEXT_MID), ct(tier, CardTextKind::Timer)));
-                });
-                p.spawn((vo(tier, V_OWNED), label("", fonts.semi(FS_CAPTION + 1.0), TEXT_MID.with_alpha(0.8)), ct(tier, CardTextKind::MilestoneHint)));
+            p.spawn((
+                Node {
+                    height: px(14),
+                    ..row(SP_2)
+                },
+                Pickable::IGNORE,
+            ))
+            .with_children(|p| {
+                p.spawn((vo(tier, V_OWNED), slot(SLOT_TIMER, false)))
+                    .with_children(|p| {
+                        p.spawn((
+                            label("00:00.0", fonts.mono(FS_LABEL - 1.0), TEXT_MID),
+                            ct(tier, CardTextKind::Timer),
+                        ));
+                    });
+                p.spawn((
+                    vo(tier, V_OWNED),
+                    label("", fonts.semi(FS_CAPTION + 1.0), TEXT_MID.with_alpha(0.8)),
+                    ct(tier, CardTextKind::MilestoneHint),
+                ));
                 p.spawn(spacer());
                 p.spawn((
                     vo(tier, V_OWNED),
@@ -256,23 +316,49 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                     ));
                 });
                 let c = TIERS[tier];
-                let info = format!("Earns {} per unit every {}s", fmt_money(c.base_revenue), c.cycle_secs);
-                p.spawn((vo(tier, V_BUILD), label(info, fonts.semi(FS_CAPTION + 1.0), TEXT_LO)));
+                let info = format!(
+                    "Earns {} per unit every {}s",
+                    fmt_money(c.base_revenue),
+                    c.cycle_secs
+                );
+                p.spawn((
+                    vo(tier, V_BUILD),
+                    label(info, fonts.semi(FS_CAPTION + 1.0), TEXT_LO),
+                ));
             });
 
             // Row D: buy/build button + hire button or operator caption.
-            p.spawn((Node { height: px(44), ..row(SP_2) }, Pickable::IGNORE)).with_children(|p| {
+            p.spawn((
+                Node {
+                    height: px(44),
+                    ..row(SP_2)
+                },
+                Pickable::IGNORE,
+            ))
+            .with_children(|p| {
                 p.spawn((
                     vo(tier, V_OWNED | V_BUILD),
                     BuyButton(tier),
-                    button(ButtonStyle::Buy, Node { flex_direction: FlexDirection::Column, ..sized(BUY_W, BUY_H) }),
+                    button(
+                        ButtonStyle::Buy,
+                        Node {
+                            flex_direction: FlexDirection::Column,
+                            ..sized(BUY_W, BUY_H)
+                        },
+                    ),
                     observe(move |_: On<Activate>, mut w: MessageWriter<BuyRequested>| {
                         w.write(BuyRequested { tier });
                     }),
                 ))
                 .with_children(|p| {
-                    p.spawn((ink("BUY ×1", fonts.bold(FS_BODY), Ink::Label), ct(tier, CardTextKind::BuyLabel)));
-                    p.spawn((ink("$0", fonts.mono(FS_LABEL - 1.0), Ink::Cost), ct(tier, CardTextKind::BuyCost)));
+                    p.spawn((
+                        ink("BUY ×1", fonts.bold(FS_BODY), Ink::Label),
+                        ct(tier, CardTextKind::BuyLabel),
+                    ));
+                    p.spawn((
+                        ink("$0", fonts.mono(FS_LABEL - 1.0), Ink::Cost),
+                        ct(tier, CardTextKind::BuyCost),
+                    ));
                     spawn_afford_dot(p);
                 });
                 // Hidden: the price as a recessed, dashed-looking well.
@@ -295,7 +381,10 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 ))
                 .with_children(|p| {
                     spawn_lock(p, TEXT_LO);
-                    p.spawn((label("$0", fonts.mono(FS_LABEL), TEXT_LO), ct(tier, CardTextKind::LockedCost)));
+                    p.spawn((
+                        label("$0", fonts.mono(FS_LABEL), TEXT_LO),
+                        ct(tier, CardTextKind::LockedCost),
+                    ));
                 });
                 p.spawn(spacer());
                 // Hire button (owned, no operator yet).
@@ -312,13 +401,18 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                             ..sized(HIRE_W, HIRE_H)
                         },
                     ),
-                    observe(move |_: On<Activate>, mut w: MessageWriter<HireRequested>| {
-                        w.write(HireRequested { tier });
-                    }),
+                    observe(
+                        move |_: On<Activate>, mut w: MessageWriter<HireRequested>| {
+                            w.write(HireRequested { tier });
+                        },
+                    ),
                 ))
                 .with_children(|p| {
                     p.spawn(ink("HIRE", fonts.bold(FS_LABEL + 1.0), Ink::Label));
-                    p.spawn((ink("$0", fonts.mono(FS_LABEL - 1.0), Ink::Cost), ct(tier, CardTextKind::HireCost)));
+                    p.spawn((
+                        ink("$0", fonts.mono(FS_LABEL - 1.0), Ink::Cost),
+                        ct(tier, CardTextKind::HireCost),
+                    ));
                     spawn_afford_dot(p);
                 });
                 // Hired operator caption.
@@ -335,7 +429,11 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 .with_children(|p| {
                     p.spawn((row(SP_1), Pickable::IGNORE)).with_children(|p| {
                         spawn_check(p, 12.0, ENERGY, ());
-                        p.spawn(label(TIERS[tier].operator_name, fonts.bold(FS_LABEL), TEXT_HI));
+                        p.spawn(label(
+                            TIERS[tier].operator_name,
+                            fonts.bold(FS_LABEL),
+                            TEXT_HI,
+                        ));
                     });
                     p.spawn(label("operator on duty", fonts.semi(FS_CAPTION), TEXT_LO));
                 });
@@ -351,10 +449,23 @@ pub fn sync_card_views(
     mut cache: Local<[Option<TierView>; 9]>,
     mut views: Query<(&ViewOnly, &mut Node)>,
     mut cards: Query<
-        (&TierCard, &mut BackgroundColor, &mut BackgroundGradient, &mut BorderColor),
+        (
+            &TierCard,
+            &mut BackgroundColor,
+            &mut BackgroundGradient,
+            &mut BorderColor,
+        ),
         Without<TierBadge>,
     >,
-    mut badges: Query<(&TierBadge, &mut BackgroundGradient, &mut BackgroundColor, &mut BorderColor), Without<TierCard>>,
+    mut badges: Query<
+        (
+            &TierBadge,
+            &mut BackgroundGradient,
+            &mut BackgroundColor,
+            &mut BorderColor,
+        ),
+        Without<TierCard>,
+    >,
     mut titles: Query<(&CardText, &mut Text, &mut TextColor)>,
 ) {
     let mut changed = [false; 9];
@@ -443,7 +554,10 @@ pub fn sync_card_views(
 }
 
 /// Per-frame card numbers. Text is only written when the string changes.
-pub fn sync_card_texts(snap: Res<UiSnapshot>, mut texts: Query<(&CardText, &mut Text, &mut TextColor)>) {
+pub fn sync_card_texts(
+    snap: Res<UiSnapshot>,
+    mut texts: Query<(&CardText, &mut Text, &mut TextColor)>,
+) {
     for (c, mut text, mut color) in &mut texts {
         let t = &snap.tiers[c.tier];
         match c.kind {
@@ -455,7 +569,11 @@ pub fn sync_card_texts(snap: Res<UiSnapshot>, mut texts: Query<(&CardText, &mut 
                     set_text(&mut text, "MAX SPEED");
                     set_color(&mut color, ENERGY);
                 } else {
-                    let secs = if t.running { (1.0 - t.progress).max(0.0) * t.cycle } else { t.cycle };
+                    let secs = if t.running {
+                        (1.0 - t.progress).max(0.0) * t.cycle
+                    } else {
+                        t.cycle
+                    };
                     set_text(&mut text, &fmt_duration(secs));
                     set_color(&mut color, if t.running { TEXT_HI } else { TEXT_MID });
                 }
@@ -469,7 +587,11 @@ pub fn sync_card_texts(snap: Res<UiSnapshot>, mut texts: Query<(&CardText, &mut 
                 set_text(&mut text, &s);
             }
             CardTextKind::BuyLabel => {
-                let verb = if t.view == TierView::Owned { "BUY" } else { "BUILD" };
+                let verb = if t.view == TierView::Owned {
+                    "BUY"
+                } else {
+                    "BUILD"
+                };
                 let s = if t.view != TierView::Owned && t.qty == 1 {
                     verb.to_string()
                 } else {
@@ -484,19 +606,14 @@ pub fn sync_card_texts(snap: Res<UiSnapshot>, mut texts: Query<(&CardText, &mut 
     }
 }
 
-/// Progress fill width, FastCycle marker, chips, hire slot and milestone bar.
+/// Progress fill width, `FastCycle` marker and milestone bar.
 #[allow(clippy::type_complexity)]
-pub fn sync_card_state(
+pub fn sync_card_bars(
     mut commands: Commands,
     snap: Res<UiSnapshot>,
-    time: Res<Time>,
-    mut fills: Query<(&ProgressFill, &mut Node), (Without<MilestoneFill>, Without<OperatorSlot>, Without<TapHint>, Without<AutoChip>)>,
+    mut fills: Query<(&ProgressFill, &mut Node), Without<MilestoneFill>>,
     tracks: Query<(Entity, &ProgressTrack, Has<FastCycle>)>,
-    mut ms: Query<(&MilestoneFill, &mut Node), (Without<ProgressFill>, Without<OperatorSlot>, Without<TapHint>, Without<AutoChip>)>,
-    mut slots: Query<(&OperatorSlot, &mut Node), (Without<ProgressFill>, Without<MilestoneFill>, Without<TapHint>, Without<AutoChip>)>,
-    mut taps: Query<(&TapHint, &mut Node, &mut BackgroundColor, &mut BorderColor, &Children), (Without<AutoChip>, Without<ProgressFill>, Without<MilestoneFill>, Without<OperatorSlot>)>,
-    mut tap_text: Query<&mut TextColor>,
-    mut autos: Query<(&AutoChip, &mut Node), (Without<TapHint>, Without<ProgressFill>, Without<MilestoneFill>, Without<OperatorSlot>)>,
+    mut ms: Query<(&MilestoneFill, &mut Node), Without<ProgressFill>>,
 ) {
     for (f, mut node) in &mut fills {
         let t = &snap.tiers[f.0];
@@ -525,9 +642,33 @@ pub fn sync_card_state(
             node.width = w;
         }
     }
+}
+
+/// TAP hint (pulsing), AUTO chip and hire button / operator caption.
+#[allow(clippy::type_complexity)]
+pub fn sync_card_chips(
+    snap: Res<UiSnapshot>,
+    time: Res<Time>,
+    mut slots: Query<(&OperatorSlot, &mut Node), (Without<TapHint>, Without<AutoChip>)>,
+    mut taps: Query<
+        (
+            &TapHint,
+            &mut Node,
+            &mut BackgroundColor,
+            &mut BorderColor,
+            &Children,
+        ),
+        (Without<AutoChip>, Without<OperatorSlot>),
+    >,
+    mut tap_text: Query<&mut TextColor>,
+    mut autos: Query<(&AutoChip, &mut Node), (Without<TapHint>, Without<OperatorSlot>)>,
+) {
     for (s, mut node) in &mut slots {
         let t = &snap.tiers[s.tier];
-        set_display(&mut node, t.view == TierView::Owned && t.automated == s.hired);
+        set_display(
+            &mut node,
+            t.view == TierView::Owned && t.automated == s.hired,
+        );
     }
     let pulse = 0.55 + 0.45 * (time.elapsed_secs() * 4.0).sin();
     for (tap, mut node, mut bg, mut border, children) in &mut taps {

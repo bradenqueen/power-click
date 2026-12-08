@@ -58,7 +58,13 @@ pub enum Ink {
 
 /// Single-line text (never wraps).
 pub fn label(text: impl Into<String>, font: TextFont, color: Color) -> impl Bundle {
-    (Text::new(text), font, TextColor(color), TextLayout::no_wrap(), Pickable::IGNORE)
+    (
+        Text::new(text),
+        font,
+        TextColor(color),
+        TextLayout::no_wrap(),
+        Pickable::IGNORE,
+    )
 }
 
 /// Wrapping text.
@@ -68,7 +74,14 @@ pub fn para(text: impl Into<String>, font: TextFont, color: Color) -> impl Bundl
 
 /// Text that will be recoloured by its button.
 pub fn ink(text: impl Into<String>, font: TextFont, role: Ink) -> impl Bundle {
-    (Text::new(text), font, TextColor(TEXT_HI), role, TextLayout::no_wrap(), Pickable::IGNORE)
+    (
+        Text::new(text),
+        font,
+        TextColor(TEXT_HI),
+        role,
+        TextLayout::no_wrap(),
+        Pickable::IGNORE,
+    )
 }
 
 /// Fixed-width slot so numbers never shift the layout. `end` right-aligns the content.
@@ -142,7 +155,12 @@ pub fn chip(fonts: &Fonts, text: impl Into<String>, color: Color) -> impl Bundle
 }
 
 /// `chip` with an initial display (hidden chips are toggled by sync systems).
-pub fn chip_with(fonts: &Fonts, text: impl Into<String>, color: Color, display: Display) -> impl Bundle {
+pub fn chip_with(
+    fonts: &Fonts,
+    text: impl Into<String>,
+    color: Color,
+    display: Display,
+) -> impl Bundle {
     (
         Node {
             display,
@@ -253,7 +271,13 @@ pub fn set_bg(bg: &mut Mut<BackgroundColor>, c: Color) {
 }
 
 /// Set a button's logical enabled flag and keep the `Affordable` marker in sync.
-pub fn set_enabled(commands: &mut Commands, e: Entity, st: &mut Mut<ButtonState>, enabled: bool, mark: bool) {
+pub fn set_enabled(
+    commands: &mut Commands,
+    e: Entity,
+    st: &mut Mut<ButtonState>,
+    enabled: bool,
+    mark: bool,
+) {
     if st.enabled != enabled {
         st.enabled = enabled;
         if mark {
@@ -281,12 +305,20 @@ type StyleQuery<'w, 's> = Query<
     ),
 >;
 
+type InkQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static Ink,
+        Option<&'static mut TextColor>,
+        Option<&'static mut BackgroundColor>,
+        &'static mut Node,
+    ),
+    Without<ButtonStyle>,
+>;
+
 /// Apply the §6.4 button state table. Only writes when the visual key changes.
-pub fn style_buttons(
-    mut buttons: StyleQuery,
-    children: Query<&Children>,
-    mut inks: Query<(&Ink, Option<&mut TextColor>, Option<&mut BackgroundColor>, &mut Node), Without<ButtonStyle>>,
-) {
+pub fn style_buttons(mut buttons: StyleQuery, children: Query<&Children>, mut inks: InkQuery) {
     for (e, style, mut st, hovered, pressed, mut bg, mut border, mut grad) in &mut buttons {
         let key = (st.enabled, st.selected, hovered.get(), pressed);
         if st.applied == Some(key) {
@@ -304,71 +336,98 @@ pub fn style_buttons(
             }
         };
         let hover_border = ELECTRIC.with_alpha(0.6);
-        let (fill, gradient, edge, label_c, cost_c, dot, underline): (Color, Option<(Color, Color)>, Color, Color, Color, bool, Color) =
-            match style {
-                ButtonStyle::Buy if en => (
-                    Color::NONE,
-                    Some((tweak(ENERGY), tweak(ENERGY_DIM))),
-                    if hov { TEXT_HI.with_alpha(0.7) } else { ENERGY.with_alpha(0.7) },
-                    BG_0,
-                    BG_0,
-                    true,
-                    Color::NONE,
-                ),
-                ButtonStyle::Buy => (
-                    tweak(DISABLED_BG),
-                    None,
-                    if hov { LINE.lighter(0.06) } else { LINE.with_alpha(0.7) },
-                    DISABLED_FG,
-                    DANGER.with_alpha(0.8),
-                    false,
-                    Color::NONE,
-                ),
-                ButtonStyle::Primary => (
-                    Color::NONE,
-                    Some((tweak(ELECTRIC), tweak(ELECTRIC_DIM))),
-                    if hov { TEXT_HI.with_alpha(0.7) } else { ELECTRIC.with_alpha(0.8) },
-                    TEXT_HI,
-                    TEXT_HI,
-                    false,
-                    Color::NONE,
-                ),
-                ButtonStyle::Ghost => (
-                    tweak(BG_3),
-                    None,
-                    if hov { hover_border } else { LINE },
-                    TEXT_HI,
-                    TEXT_MID,
-                    false,
-                    Color::NONE,
-                ),
-                ButtonStyle::Tab => (
-                    if hov && !sel { BG_3.with_alpha(0.5) } else { Color::NONE },
-                    None,
-                    Color::NONE,
-                    if sel { TEXT_HI } else if hov { TEXT_MID.lighter(0.1) } else { TEXT_MID },
-                    TEXT_MID,
-                    false,
-                    if sel { ELECTRIC } else { Color::NONE },
-                ),
-                ButtonStyle::Mode => (
-                    if sel {
-                        tweak(ELECTRIC)
-                    } else if prs {
-                        BG_3.darker(0.08)
-                    } else if hov {
-                        BG_3
-                    } else {
-                        Color::NONE
-                    },
-                    None,
-                    Color::NONE,
-                    if sel { BG_0 } else if hov { TEXT_HI } else { TEXT_MID },
-                    TEXT_MID,
-                    false,
-                    Color::NONE,
-                ),
-            };
+        let (fill, gradient, edge, label_c, cost_c, dot, underline) = match style {
+            ButtonStyle::Buy if en => (
+                Color::NONE,
+                Some((tweak(ENERGY), tweak(ENERGY_DIM))),
+                if hov {
+                    TEXT_HI.with_alpha(0.7)
+                } else {
+                    ENERGY.with_alpha(0.7)
+                },
+                BG_0,
+                BG_0,
+                true,
+                Color::NONE,
+            ),
+            ButtonStyle::Buy => (
+                tweak(DISABLED_BG),
+                None,
+                if hov {
+                    LINE.lighter(0.06)
+                } else {
+                    LINE.with_alpha(0.7)
+                },
+                DISABLED_FG,
+                DANGER.with_alpha(0.8),
+                false,
+                Color::NONE,
+            ),
+            ButtonStyle::Primary => (
+                Color::NONE,
+                Some((tweak(ELECTRIC), tweak(ELECTRIC_DIM))),
+                if hov {
+                    TEXT_HI.with_alpha(0.7)
+                } else {
+                    ELECTRIC.with_alpha(0.8)
+                },
+                TEXT_HI,
+                TEXT_HI,
+                false,
+                Color::NONE,
+            ),
+            ButtonStyle::Ghost => (
+                tweak(BG_3),
+                None,
+                if hov { hover_border } else { LINE },
+                TEXT_HI,
+                TEXT_MID,
+                false,
+                Color::NONE,
+            ),
+            ButtonStyle::Tab => (
+                if hov && !sel {
+                    BG_3.with_alpha(0.5)
+                } else {
+                    Color::NONE
+                },
+                None,
+                Color::NONE,
+                if sel {
+                    TEXT_HI
+                } else if hov {
+                    TEXT_MID.lighter(0.1)
+                } else {
+                    TEXT_MID
+                },
+                TEXT_MID,
+                false,
+                if sel { ELECTRIC } else { Color::NONE },
+            ),
+            ButtonStyle::Mode => (
+                if sel {
+                    tweak(ELECTRIC)
+                } else if prs {
+                    BG_3.darker(0.08)
+                } else if hov {
+                    BG_3
+                } else {
+                    Color::NONE
+                },
+                None,
+                Color::NONE,
+                if sel {
+                    BG_0
+                } else if hov {
+                    TEXT_HI
+                } else {
+                    TEXT_MID
+                },
+                TEXT_MID,
+                false,
+                Color::NONE,
+            ),
+        };
         if bg.0 != fill {
             bg.0 = fill;
         }

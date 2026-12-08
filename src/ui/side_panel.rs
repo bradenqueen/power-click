@@ -6,7 +6,9 @@ use super::tier_card::{V_BUILD, V_HIDDEN, V_OWNED, ViewOnly};
 use super::widgets::*;
 use super::{SidePanel, UiSnapshot};
 use crate::economy::Game;
-use crate::economy::data::{GLOBAL_MILESTONES, TIER_COUNT, TIERS, UPGRADE_COUNT, UPGRADES, UpgradeTarget};
+use crate::economy::data::{
+    GLOBAL_MILESTONES, TIER_COUNT, TIERS, UPGRADE_COUNT, UPGRADES, UpgradeTarget,
+};
 use crate::economy::format::{fmt_count, fmt_duration, fmt_money, fmt_rate};
 use crate::economy::math;
 use crate::economy::model::TierView;
@@ -23,15 +25,8 @@ pub enum Tab {
     Stats,
 }
 
-#[derive(Resource)]
+#[derive(Resource, Default)]
 pub struct ActiveTab(pub Tab);
-
-impl Default for ActiveTab {
-    fn default() -> Self {
-        // TEMP-DEBUG
-        Self(match std::env::var("PT_TAB").as_deref() { Ok("1") => Tab::Operators, Ok("2") => Tab::Stats, _ => Tab::Upgrades })
-    }
-}
 
 #[derive(Component)]
 pub struct TabButton(pub Tab);
@@ -102,7 +97,11 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             BackgroundColor(BG_0.with_alpha(0.25)),
         ))
         .with_children(|p| {
-            for (tab, name) in [(Tab::Upgrades, "UPGRADES"), (Tab::Operators, "OPERATORS"), (Tab::Stats, "STATS")] {
+            for (tab, name) in [
+                (Tab::Upgrades, "UPGRADES"),
+                (Tab::Operators, "OPERATORS"),
+                (Tab::Stats, "STATS"),
+            ] {
                 p.spawn((
                     TabButton(tab),
                     button(
@@ -143,7 +142,11 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             (
                 TabContent(tab),
                 Node {
-                    display: if tab == Tab::Upgrades { Display::Flex } else { Display::None },
+                    display: if tab == Tab::Upgrades {
+                        Display::Flex
+                    } else {
+                        Display::None
+                    },
                     flex_grow: 1.0,
                     min_height: px(0),
                     flex_direction: FlexDirection::Column,
@@ -155,9 +158,12 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 ScrollArea,
             )
         };
-        p.spawn(content(Tab::Upgrades)).with_children(|p| spawn_upgrades(p, fonts));
-        p.spawn(content(Tab::Operators)).with_children(|p| spawn_operators(p, fonts));
-        p.spawn(content(Tab::Stats)).with_children(|p| spawn_stats(p, fonts));
+        p.spawn(content(Tab::Upgrades))
+            .with_children(|p| spawn_upgrades(p, fonts));
+        p.spawn(content(Tab::Operators))
+            .with_children(|p| spawn_operators(p, fonts));
+        p.spawn(content(Tab::Stats))
+            .with_children(|p| spawn_stats(p, fonts));
     });
 }
 
@@ -194,67 +200,87 @@ fn row_card(h: f32) -> impl Bundle {
 }
 
 fn spawn_upgrades(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
-    header(p, fonts, "NEXT UPGRADES", (label("owned 0/16", fonts.semi(FS_LABEL), TEXT_MID), UpgradesOwnedText));
+    header(
+        p,
+        fonts,
+        "NEXT UPGRADES",
+        (
+            label("owned 0/16", fonts.semi(FS_LABEL), TEXT_MID),
+            UpgradesOwnedText,
+        ),
+    );
     let mut order: Vec<usize> = (0..UPGRADE_COUNT).collect();
     order.sort_by(|a, b| UPGRADES[*a].cost.total_cmp(&UPGRADES[*b].cost));
     for id in order {
         let def = UPGRADES[id];
         let (color, target) = match def.target {
-            UpgradeTarget::Tier(t) => (accent(t), format!("{} profit ×3", TIERS[t].name)),
+            UpgradeTarget::Tier(t) => (accent(t), format!("{} profit ×3", short_name(t))),
             UpgradeTarget::All => (FUSION, "All tiers profit ×3".to_string()),
         };
-        p.spawn((UpgradeRow(id), row_card(64.0))).insert(Node {
-            display: Display::None,
-            height: px(64),
-            flex_shrink: 0.0,
-            padding: UiRect::axes(px(SP_3 - 2.0), px(SP_2)),
-            border: UiRect::all(px(1)),
-            border_radius: BorderRadius::all(px(10)),
-            ..row(SP_3 - 2.0)
-        })
-        .with_children(|p| {
-            p.spawn((
-                Node {
-                    width: px(40),
-                    height: px(40),
-                    flex_shrink: 0.0,
-                    border_radius: BorderRadius::all(px(10)),
-                    justify_content: JustifyContent::Center,
-                    align_items: AlignItems::Center,
-                    border: UiRect::all(px(1)),
-                    ..default()
-                },
-                vgrad(color, shade(color, 0.55)),
-                BorderColor::all(color.with_alpha(0.6)),
-                Pickable::IGNORE,
-            ))
+        p.spawn((UpgradeRow(id), row_card(64.0)))
+            .insert(Node {
+                display: Display::None,
+                height: px(64),
+                flex_shrink: 0.0,
+                padding: UiRect::axes(px(SP_3 - 2.0), px(SP_2)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(10)),
+                ..row(SP_3 - 2.0)
+            })
             .with_children(|p| {
-                p.spawn(label("×3", fonts.bold(FS_TITLE), ink_on(color)));
+                p.spawn((
+                    Node {
+                        width: px(40),
+                        height: px(40),
+                        flex_shrink: 0.0,
+                        border_radius: BorderRadius::all(px(10)),
+                        justify_content: JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        border: UiRect::all(px(1)),
+                        ..default()
+                    },
+                    vgrad(color, shade(color, 0.55)),
+                    BorderColor::all(color.with_alpha(0.6)),
+                    Pickable::IGNORE,
+                ))
+                .with_children(|p| {
+                    p.spawn(label("×3", fonts.bold(FS_TITLE), ink_on(color)));
+                });
+                p.spawn((
+                    Node {
+                        flex_grow: 1.0,
+                        min_width: px(0),
+                        overflow: Overflow::clip_x(),
+                        ..column(0.0)
+                    },
+                    Pickable::IGNORE,
+                ))
+                .with_children(|p| {
+                    p.spawn(para(def.name, fonts.bold(FS_BODY + 1.0), TEXT_HI));
+                    p.spawn(label(
+                        target,
+                        fonts.semi(FS_LABEL - 1.0),
+                        if def.target == UpgradeTarget::All {
+                            FUSION.lighter(0.1)
+                        } else {
+                            TEXT_MID
+                        },
+                    ));
+                });
+                p.spawn((
+                    UpgradeButton(id),
+                    button(ButtonStyle::Buy, sized(92.0, 36.0)),
+                    observe(
+                        move |_: On<Activate>, mut w: MessageWriter<UpgradeRequested>| {
+                            w.write(UpgradeRequested { id });
+                        },
+                    ),
+                ))
+                .with_children(|p| {
+                    p.spawn(ink(fmt_money(def.cost), fonts.mono(FS_LABEL), Ink::Cost));
+                    spawn_afford_dot(p);
+                });
             });
-            p.spawn((
-                Node {
-                    flex_grow: 1.0,
-                    min_width: px(0),
-                    ..column(0.0)
-                },
-                Pickable::IGNORE,
-            ))
-            .with_children(|p| {
-                p.spawn(para(def.name, fonts.bold(FS_BODY + 1.0), TEXT_HI));
-                p.spawn(label(target, fonts.semi(FS_LABEL - 1.0), if def.target == UpgradeTarget::All { FUSION.lighter(0.1) } else { TEXT_MID }));
-            });
-            p.spawn((
-                UpgradeButton(id),
-                button(ButtonStyle::Buy, sized(92.0, 36.0)),
-                observe(move |_: On<Activate>, mut w: MessageWriter<UpgradeRequested>| {
-                    w.write(UpgradeRequested { id });
-                }),
-            ))
-            .with_children(|p| {
-                p.spawn(ink(fmt_money(def.cost), fonts.mono(FS_LABEL), Ink::Cost));
-                spawn_afford_dot(p);
-            });
-        });
     }
     p.spawn((
         UpgradesDone,
@@ -267,14 +293,38 @@ fn spawn_upgrades(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
     ))
     .with_children(|p| {
         spawn_check(p, 16.0, ENERGY, ());
-        p.spawn(label("Every upgrade installed", fonts.semi(FS_BODY), TEXT_MID));
+        p.spawn(label(
+            "Every upgrade installed",
+            fonts.semi(FS_BODY),
+            TEXT_MID,
+        ));
     });
-    tip(p, fonts, "Each upgrade triples a tier's profit. Violet upgrades boost every tier at once.");
+    tip(
+        p,
+        fonts,
+        "Each upgrade triples a tier's profit. Violet upgrades boost every tier at once.",
+    );
+}
+
+/// Compact tier name for captions ("Transmission", "Fusion").
+fn short_name(t: usize) -> &'static str {
+    match t {
+        0 => "Rooftop Solar",
+        2 => "Solar Farm",
+        _ => TIERS[t].name.split(' ').next().unwrap_or(TIERS[t].name),
+    }
 }
 
 /// Footer hint pinned to the bottom of a tab.
 fn tip(p: &mut ChildSpawnerCommands, fonts: &Fonts, text: &str) {
-    p.spawn((Node { flex_grow: 1.0, min_height: px(SP_2), ..default() }, Pickable::IGNORE));
+    p.spawn((
+        Node {
+            flex_grow: 1.0,
+            min_height: px(SP_2),
+            ..default()
+        },
+        Pickable::IGNORE,
+    ));
     p.spawn((
         Node {
             flex_shrink: 0.0,
@@ -291,7 +341,12 @@ fn tip(p: &mut ChildSpawnerCommands, fonts: &Fonts, text: &str) {
     .with_children(|p| {
         p.spawn(chip(fonts, "TIP", ELECTRIC));
         p.spawn((
-            Node { flex_grow: 1.0, flex_shrink: 1.0, min_width: px(0), ..default() },
+            Node {
+                flex_grow: 1.0,
+                flex_shrink: 1.0,
+                min_width: px(0),
+                ..default()
+            },
             para(text, fonts.semi(FS_LABEL), TEXT_MID),
         ));
     });
@@ -351,8 +406,16 @@ fn mini_badge(p: &mut ChildSpawnerCommands, tier: usize) {
 }
 
 fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
-    header(p, fonts, "OPERATORS", (label("hired 0/9", fonts.semi(FS_LABEL), TEXT_MID), OpHiredText));
-    for tier in 0..TIER_COUNT {
+    header(
+        p,
+        fonts,
+        "OPERATORS",
+        (
+            label("hired 0/9", fonts.semi(FS_LABEL), TEXT_MID),
+            OpHiredText,
+        ),
+    );
+    for (tier, def) in TIERS.iter().enumerate() {
         p.spawn(row_card(56.0)).with_children(|p| {
             mini_badge(p, tier);
             p.spawn((
@@ -365,8 +428,14 @@ fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 Pickable::IGNORE,
             ))
             .with_children(|p| {
-                p.spawn((label(TIERS[tier].operator_name, fonts.bold(FS_BODY - 1.0), TEXT_HI), OpName(tier)));
-                p.spawn((label(TIERS[tier].name, fonts.semi(FS_LABEL - 1.0), TEXT_MID), OpName(tier + 100)));
+                p.spawn((
+                    label(def.operator_name, fonts.bold(FS_BODY - 1.0), TEXT_HI),
+                    OpName(tier),
+                ));
+                p.spawn((
+                    label(def.name, fonts.semi(FS_LABEL - 1.0), TEXT_MID),
+                    OpName(tier + 100),
+                ));
             });
             // Locked.
             p.spawn((
@@ -386,13 +455,25 @@ fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             p.spawn((
                 OpPart { tier, state: 1 },
                 HireButton(tier),
-                button(ButtonStyle::Buy, Node { display: Display::None, ..sized(92.0, 32.0) }),
-                observe(move |_: On<Activate>, mut w: MessageWriter<HireRequested>| {
-                    w.write(HireRequested { tier });
-                }),
+                button(
+                    ButtonStyle::Buy,
+                    Node {
+                        display: Display::None,
+                        ..sized(92.0, 32.0)
+                    },
+                ),
+                observe(
+                    move |_: On<Activate>, mut w: MessageWriter<HireRequested>| {
+                        w.write(HireRequested { tier });
+                    },
+                ),
             ))
             .with_children(|p| {
-                p.spawn(ink(fmt_money(TIERS[tier].operator_cost), fonts.mono(FS_LABEL), Ink::Cost));
+                p.spawn(ink(
+                    fmt_money(def.operator_cost),
+                    fonts.mono(FS_LABEL),
+                    Ink::Cost,
+                ));
                 spawn_afford_dot(p);
             });
             // Hired.
@@ -462,9 +543,15 @@ fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         p.spawn((row(SP_2), Pickable::IGNORE)).with_children(|p| {
             p.spawn(label("GRID MILESTONE", fonts.bold(FS_LABEL), ELECTRIC));
             p.spawn(spacer());
-            p.spawn((label("", fonts.bold(FS_LABEL), FUSION.lighter(0.1)), Stat::GridBonus));
+            p.spawn((
+                label("", fonts.bold(FS_LABEL), FUSION.lighter(0.1)),
+                Stat::GridBonus,
+            ));
         });
-        p.spawn((label("", fonts.semi(FS_LABEL), TEXT_MID), Stat::GridProgress));
+        p.spawn((
+            label("", fonts.semi(FS_LABEL), TEXT_MID),
+            Stat::GridProgress,
+        ));
         p.spawn((
             Node {
                 height: px(8),
@@ -530,7 +617,9 @@ pub fn sync_upgrades(
         return;
     }
     let s = &game.0;
-    let mut unbought: Vec<usize> = (0..UPGRADE_COUNT).filter(|&i| !s.upgrades.get(i).copied().unwrap_or(false)).collect();
+    let mut unbought: Vec<usize> = (0..UPGRADE_COUNT)
+        .filter(|&i| !s.upgrades.get(i).copied().unwrap_or(false))
+        .collect();
     unbought.sort_by(|a, b| UPGRADES[*a].cost.total_cmp(&UPGRADES[*b].cost));
     unbought.truncate(5);
     for (r, mut node) in &mut rows {
@@ -601,9 +690,22 @@ pub fn sync_stats(
             Stat::Lifetime => fmt_money(s.lifetime_earned),
             Stat::Income => fmt_rate(snap.income),
             Stat::PlayTime => fmt_duration(s.play_secs),
-            Stat::Units => fmt_count(s.tiers.iter().map(|t| t.owned).fold(0u32, |a, b| a.saturating_add(b))),
-            Stat::Operators => format!("{}/{}", s.tiers.iter().filter(|t| t.automated).count(), TIER_COUNT),
-            Stat::Upgrades => format!("{}/{}", s.upgrades.iter().filter(|b| **b).count(), UPGRADE_COUNT),
+            Stat::Units => fmt_count(
+                s.tiers
+                    .iter()
+                    .map(|t| t.owned)
+                    .fold(0u32, |a, b| a.saturating_add(b)),
+            ),
+            Stat::Operators => format!(
+                "{}/{}",
+                s.tiers.iter().filter(|t| t.automated).count(),
+                TIER_COUNT
+            ),
+            Stat::Upgrades => format!(
+                "{}/{}",
+                s.upgrades.iter().filter(|b| **b).count(),
+                UPGRADE_COUNT
+            ),
             Stat::GridProgress => match next {
                 Some(m) => format!("min owned {min_owned} / {m}"),
                 None => format!("min owned {min_owned}: all grid milestones reached"),
@@ -614,7 +716,12 @@ pub fn sync_stats(
     }
     let frac = match next {
         Some(m) => {
-            let prev = GLOBAL_MILESTONES.iter().copied().filter(|&x| x < m).max().unwrap_or(0);
+            let prev = GLOBAL_MILESTONES
+                .iter()
+                .copied()
+                .filter(|&x| x < m)
+                .max()
+                .unwrap_or(0);
             (min_owned.saturating_sub(prev)) as f32 / (m - prev).max(1) as f32
         }
         None => 1.0,
