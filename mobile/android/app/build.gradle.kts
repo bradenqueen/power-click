@@ -39,6 +39,9 @@ android {
 }
 
 dependencies {
+    // Align kotlin-stdlib-jdk7/jdk8 (pulled in at 1.6.x by AndroidX) with kotlin-stdlib 1.8.x;
+    // without this, checkDebugDuplicateClasses fails.
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22"))
     implementation("androidx.appcompat:appcompat:1.7.0")
     // MUST match the GameActivity version supported by the `android-activity` crate in
     // Cargo.lock (0.6.1 -> "GameActivity 4.4.0", see its README). Do NOT enable prefab:
