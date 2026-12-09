@@ -37,9 +37,12 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: NO
-        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/../../target/$(RUST_TARGET)/$(RUST_PROFILE)"
+        # Keep all code in the main executable (Xcode's debug-dylib split is not needed).
+        ENABLE_DEBUG_DYLIB: NO
+        # Link the Rust staticlib by full path. `-lpower_tycoon_mobile` would pick the
+        # cdylib next to it and load it from the build machine's path at runtime.
         OTHER_LDFLAGS:
-          - -lpower_tycoon_mobile
+          - $(SRCROOT)/../../target/$(RUST_TARGET)/$(RUST_PROFILE)/libpower_tycoon_mobile.a
           - -lc++
           - -lobjc
           - -framework UIKit

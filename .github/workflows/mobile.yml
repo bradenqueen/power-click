@@ -155,14 +155,23 @@ jobs:
           cd mobile/ios/build/Build/Products/Debug-iphonesimulator
           zip -qr "$GITHUB_WORKSPACE/PowerTycoon-simulator.zip" PowerTycoon.app
 
-      - name: Inspect app bundle
+      - name: Inspect app bundle (Rust code must be statically linked)
         working-directory: mobile/ios/build/Build/Products/Debug-iphonesimulator
         run: |
           ls -la PowerTycoon.app
           du -sh PowerTycoon.app
-          for f in PowerTycoon.app/PowerTycoon PowerTycoon.app/PowerTycoon.debug.dylib; do
-            if [ -f "$f" ]; then echo "$f: $(du -h "$f" | cut -f1), main_rs symbols: $(nm -gU "$f" | grep -c main_rs || true)"; fi
-          done
+          BIN=PowerTycoon.app/PowerTycoon
+          otool -L "$BIN"
+          if otool -L "$BIN" | grep -q power_tycoon; then
+            echo "::error::PowerTycoon links the Rust dylib dynamically; it must embed the staticlib"
+            exit 1
+          fi
+          SIZE=$(stat -f%z "$BIN")
+          echo "executable size: $SIZE bytes"
+          if [ "$SIZE" -lt 5000000 ]; then
+            echo "::error::executable is only $SIZE bytes; the Rust staticlib was not linked in"
+            exit 1
+          fi
 
       - name: Simulator smoke test (launch, screenshot, still running after 25 s)
         run: |
@@ -178,6 +187,10 @@ jobs:
           xcrun simctl io "$UDID" screenshot ios-sim.png
           xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "PowerTycoon"' > ios-sim.log 2>&1 || true
           tail -40 ios-sim.log
+          if grep -q "panicked" ios-sim.log; then
+            echo "::error::Rust panic in the simulator log"
+            exit 1
+          fi
           if xcrun simctl spawn "$UDID" launchctl list | grep -q com.powertycoon.game; then
             echo "PowerTycoon is running"
           else
