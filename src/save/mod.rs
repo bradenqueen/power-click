@@ -123,7 +123,7 @@ pub fn apply_offline_at(mut state: GameState, now_unix: u64) -> (GameState, Offl
 }
 
 /// Stamp `last_seen_unix`, write the save and announce it. No-op before load or without a dir.
-fn save(ctx: &mut SaveCtx, game: &mut Game, saved: &mut MessageWriter<Saved>) {
+pub fn save(ctx: &mut SaveCtx, game: &mut Game, saved: &mut MessageWriter<Saved>) {
     if !ctx.loaded {
         return;
     }

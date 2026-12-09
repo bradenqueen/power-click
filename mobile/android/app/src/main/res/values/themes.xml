@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PowerTycoon" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/pt_bg</item>
+        <item name="android:statusBarColor">@color/pt_bg</item>
+        <item name="android:navigationBarColor">@color/pt_bg</item>
+    </style>
+</resources>

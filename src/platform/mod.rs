@@ -1,4 +1,9 @@
 //! Platform layer: window setup, save paths, lifecycle, safe area. Owned by B1 (MOBILE_PLAN.md §4).
+pub mod insets;
+pub mod lifecycle;
+pub mod paths;
+pub mod power;
+
 use bevy::{
     prelude::*,
     window::{WindowResizeConstraints, WindowResolution},
@@ -46,5 +51,11 @@ pub fn primary_window() -> Window {
 pub struct PlatformPlugin;
 
 impl Plugin for PlatformPlugin {
-    fn build(&self, _app: &mut App) {}
+    fn build(&self, app: &mut App) {
+        app.add_plugins((
+            lifecycle::LifecyclePlugin,
+            insets::InsetsPlugin,
+            power::PowerPlugin,
+        ));
+    }
 }

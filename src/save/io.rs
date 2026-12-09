@@ -32,11 +32,12 @@ pub fn now_unix() -> u64 {
         .unwrap_or(0)
 }
 
-/// `$PT_SAVE_DIR` if set and non-empty, else `<data_dir>/power_tycoon`. `None` if neither exists.
+/// `$PT_SAVE_DIR` if set and non-empty, else the platform data dir
+/// ([`crate::platform::paths::data_dir`]). `None` if neither exists.
 pub fn save_dir() -> Option<PathBuf> {
     match std::env::var_os("PT_SAVE_DIR") {
         Some(dir) if !dir.is_empty() => Some(PathBuf::from(dir)),
-        _ => dirs::data_dir().map(|d| d.join("power_tycoon")),
+        _ => crate::platform::paths::data_dir(),
     }
 }
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- targetSdk 35 forces edge-to-edge; opt out so the window sits inside the system bars
+         and the content rect used for SafeArea (platform/insets.rs) is meaningful. -->
+    <style name="Theme.PowerTycoon" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/pt_bg</item>
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

@@ -1,0 +1,66 @@
+# Generate the Xcode project with:  cd mobile/ios && xcodegen generate
+# (CI: `brew install xcodegen`). The Rust staticlib is built by a pre-build script phase.
+name: PowerTycoon
+options:
+  bundleIdPrefix: com.powertycoon
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    ENABLE_BITCODE: NO
+    CLANG_CXX_LIBRARY: libc++
+    # Rust targets (see build_rust.sh): simulator vs device.
+    RUST_TARGET: aarch64-apple-ios
+    RUST_TARGET[sdk=iphonesimulator*]: aarch64-apple-ios-sim
+  configs:
+    Debug:
+      RUST_PROFILE: debug
+    Release:
+      RUST_PROFILE: release
+targets:
+  PowerTycoon:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: PowerTycoon
+        excludes:
+          - Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.powertycoon.game
+        PRODUCT_NAME: PowerTycoon
+        INFOPLIST_FILE: PowerTycoon/Info.plist
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/../../target/$(RUST_TARGET)/$(RUST_PROFILE)"
+        OTHER_LDFLAGS:
+          - -lpower_tycoon_mobile
+          - -lc++
+          - -lobjc
+          - -framework UIKit
+          - -framework Foundation
+          - -framework CoreFoundation
+          - -framework CoreGraphics
+          - -framework CoreText
+          - -framework CoreVideo
+          - -framework QuartzCore
+          - -framework Metal
+          - -framework Security
+          - -framework AudioToolbox
+          - -framework AVFoundation
+          - -framework CoreMedia
+          - -framework CoreHaptics
+          - -framework GameController
+          - -framework CoreMotion
+          - -framework UniformTypeIdentifiers
+          - -framework Network
+          - -framework SystemConfiguration
+    preBuildScripts:
+      - name: Build Rust staticlib
+        script: "\"$SRCROOT/build_rust.sh\"\n"
+        basedOnDependencyAnalysis: false
