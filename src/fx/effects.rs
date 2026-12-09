@@ -292,8 +292,16 @@ type FeelItem<'a> = (
     Option<&'a mut BoxShadow>,
 );
 
-pub fn button_feel(time: Res<Time>, mut q: Query<FeelItem, With<Button>>) {
+/// Hover scale applies to mouse pointers only (touch has no hover). `Hovered` is derived from
+/// `PointerId::Mouse` alone; additionally ignore it while a finger is down, so a mouse position
+/// left over from before a touch cannot scale buttons.
+pub fn button_feel(
+    time: Res<Time>,
+    touches: Option<Res<Touches>>,
+    mut q: Query<FeelItem, With<Button>>,
+) {
     let dt = time.delta_secs();
+    let mouse_hover = touches.is_none_or(|t| t.iter().next().is_none());
     for (mut feel, mul, hovered, pressed, affordable, mut tf, shadow) in &mut q {
         // Affordable glow + pop.
         if affordable && !feel.glowing {
@@ -313,7 +321,8 @@ pub fn button_feel(time: Res<Time>, mut q: Query<FeelItem, With<Button>>) {
             *sh = glow_shadow(a);
         }
 
-        let s = feel.step(dt, hovered.is_some_and(|h| h.get()), pressed) * mul.map_or(1.0, |m| m.0);
+        let hot = mouse_hover && hovered.is_some_and(|h| h.get());
+        let s = feel.step(dt, hot, pressed) * mul.map_or(1.0, |m| m.0);
         let s = Vec2::splat(s);
         if tf.scale.distance_squared(s) > 1e-10 {
             tf.scale = s;

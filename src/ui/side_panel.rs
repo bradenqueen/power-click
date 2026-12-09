@@ -1,6 +1,9 @@
 //! Side panel with Upgrades / Operators / Stats tabs.
 use super::icons::{spawn_check, spawn_lock, spawn_tier_glyph};
+use super::layout::LayoutMode;
 use super::markers::{HireButton, UpgradeButton};
+use super::phone::PhoneTabButton;
+use super::phone::{Adapt, IconKind, spawn_icon};
 use super::theme::*;
 use super::tier_card::{V_BUILD, V_HIDDEN, V_OWNED, ViewOnly};
 use super::widgets::*;
@@ -25,10 +28,31 @@ pub enum Tab {
     Upgrades,
     Operators,
     Stats,
+    /// Cloud sync settings (`settings.rs`).
+    Sync,
 }
 
+impl Tab {
+    /// `PT_TAB` values (QA hook): `grid` is only meaningful on phones.
+    pub fn from_env(v: &str) -> Option<Option<Tab>> {
+        match v.trim().to_ascii_lowercase().as_str() {
+            "grid" => Some(None),
+            "upgrades" => Some(Some(Tab::Upgrades)),
+            "crew" | "operators" => Some(Some(Tab::Operators)),
+            "stats" => Some(Some(Tab::Stats)),
+            "sync" | "settings" => Some(Some(Tab::Sync)),
+            _ => None,
+        }
+    }
+}
+
+/// Selected side-panel tab (desktop).
 #[derive(Resource, Default)]
 pub struct ActiveTab(pub Tab);
+
+/// Visible page on phones: `None` = the tier grid, otherwise a re-parented tab page.
+#[derive(Resource, Default)]
+pub struct PhonePage(pub Option<Tab>);
 
 #[derive(Component)]
 pub struct TabButton(pub Tab);
@@ -71,6 +95,7 @@ pub struct GridFill;
 pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
     p.spawn((
         SidePanel,
+        Adapt::SidePanel,
         panel(
             0,
             Node {
@@ -137,39 +162,75 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                     ));
                 });
             }
+            // Small cloud tab for the sync page.
+            p.spawn((
+                TabButton(Tab::Sync),
+                button(
+                    ButtonStyle::Tab,
+                    Node {
+                        width: px(44),
+                        height: percent(100),
+                        ..default()
+                    },
+                ),
+                observe(|_: On<Activate>, mut active: ResMut<ActiveTab>| {
+                    active.0 = Tab::Sync;
+                }),
+            ))
+            .with_children(|p| {
+                spawn_icon(p, IconKind::Cloud, 22.0, TEXT_MID, Ink::Label);
+                p.spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        bottom: px(-SP_1),
+                        left: px(SP_2),
+                        right: px(SP_2),
+                        height: px(3),
+                        border_radius: BorderRadius::all(px(2)),
+                        ..default()
+                    },
+                    BackgroundColor(Color::NONE),
+                    Ink::Underline,
+                    Pickable::IGNORE,
+                ));
+            });
         });
 
-        // Tab contents.
-        let content = |tab: Tab| {
-            (
-                TabContent(tab),
-                Node {
-                    display: if tab == Tab::Upgrades {
-                        Display::Flex
-                    } else {
-                        Display::None
-                    },
-                    flex_grow: 1.0,
-                    min_height: px(0),
-                    flex_direction: FlexDirection::Column,
-                    padding: UiRect::all(px(SP_4)),
-                    row_gap: px(SP_2),
-                    overflow: Overflow::scroll_y(),
-                    ..default()
-                },
-                ScrollArea,
-            )
-        };
-        p.spawn(content(Tab::Upgrades))
+        // Tab contents (re-parented into the phone page container on phones).
+        p.spawn(tab_content(Tab::Upgrades))
             .with_children(|p| spawn_upgrades(p, fonts));
-        p.spawn(content(Tab::Operators))
+        p.spawn(tab_content(Tab::Operators))
             .with_children(|p| spawn_operators(p, fonts));
-        p.spawn(content(Tab::Stats))
+        p.spawn(tab_content(Tab::Stats))
             .with_children(|p| spawn_stats(p, fonts));
+        p.spawn(tab_content(Tab::Sync))
+            .with_children(|p| super::settings::spawn_sync_page(p, fonts));
     });
 }
 
-fn header(p: &mut ChildSpawnerCommands, fonts: &Fonts, title: &str, right: impl Bundle) {
+/// Scrollable page node for one tab.
+fn tab_content(tab: Tab) -> impl Bundle {
+    (
+        TabContent(tab),
+        Node {
+            display: if tab == Tab::Upgrades {
+                Display::Flex
+            } else {
+                Display::None
+            },
+            flex_grow: 1.0,
+            min_height: px(0),
+            flex_direction: FlexDirection::Column,
+            padding: UiRect::all(px(SP_4)),
+            row_gap: px(SP_2),
+            overflow: Overflow::scroll_y(),
+            ..default()
+        },
+        ScrollArea,
+    )
+}
+
+pub(super) fn header(p: &mut ChildSpawnerCommands, fonts: &Fonts, title: &str, right: impl Bundle) {
     p.spawn((
         Node {
             height: px(24),
@@ -271,6 +332,7 @@ fn spawn_upgrades(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 });
                 p.spawn((
                     UpgradeButton(id),
+                    Adapt::UpgradeBtn,
                     button(ButtonStyle::Buy, sized(92.0, 36.0)),
                     observe(
                         move |_: On<Activate>, mut w: MessageWriter<UpgradeRequested>| {
@@ -418,7 +480,7 @@ fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         ),
     );
     for (tier, def) in TIERS.iter().enumerate() {
-        p.spawn(row_card(56.0)).with_children(|p| {
+        p.spawn((row_card(56.0), Adapt::OpRow)).with_children(|p| {
             mini_badge(p, tier);
             p.spawn((
                 Node {
@@ -457,6 +519,7 @@ fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             p.spawn((
                 OpPart { tier, state: 1 },
                 HireButton(tier),
+                Adapt::OpHire,
                 button(
                     ButtonStyle::Buy,
                     Node {
@@ -588,18 +651,25 @@ fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn sync_tabs(
     active: Res<ActiveTab>,
-    mut buttons: Query<(&TabButton, &mut ButtonState)>,
+    page: Res<PhonePage>,
+    mode: Res<LayoutMode>,
+    mut buttons: Query<(&TabButton, &mut ButtonState), Without<PhoneTabButton>>,
     mut contents: Query<(Entity, &TabContent, &mut Node)>,
     mut first: Local<bool>,
     mut commands: Commands,
 ) {
     let animate = *first;
-    if !active.is_changed() && *first {
+    if !active.is_changed() && !page.is_changed() && !mode.is_changed() && *first {
         return;
     }
     *first = true;
+    let shown = match *mode {
+        LayoutMode::Desktop => Some(active.0),
+        LayoutMode::Phone => page.0,
+    };
     for (b, mut st) in &mut buttons {
         let sel = b.0 == active.0;
         if st.selected != sel {
@@ -607,9 +677,10 @@ pub fn sync_tabs(
         }
     }
     for (e, c, mut node) in &mut contents {
-        let show = c.0 == active.0;
+        let show = Some(c.0) == shown;
+        let was = node.display != Display::None;
         set_display(&mut node, show);
-        if show && animate {
+        if show && !was && animate {
             // Tab switch: short slide-in (PLAN.md §6.5).
             commands.entity(e).insert((
                 UiTransform::IDENTITY,

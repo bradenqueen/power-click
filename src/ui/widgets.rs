@@ -448,8 +448,12 @@ pub fn style_buttons(mut buttons: StyleQuery, children: Query<&Children>, mut in
             };
             match role {
                 Ink::Label => {
-                    if let Some(mut tc) = tc {
-                        set_color(&mut tc, label_c);
+                    // Text is recoloured via `TextColor`; icons drawn from filled nodes
+                    // (no `TextColor`) via their background.
+                    match (tc, dbg) {
+                        (Some(mut tc), _) => set_color(&mut tc, label_c),
+                        (None, Some(mut b)) => set_bg(&mut b, label_c),
+                        _ => {}
                     }
                 }
                 Ink::Cost => {

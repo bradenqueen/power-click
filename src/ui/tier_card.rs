@@ -2,6 +2,7 @@
 use super::UiSnapshot;
 use super::icons::{spawn_check, spawn_lock, spawn_tier_glyph};
 use super::markers::*;
+use super::phone::Adapt;
 use super::theme::*;
 use super::widgets::*;
 use crate::economy::data::{FAST_VISUAL_CYCLE_SECS, SPEED_MILESTONES, TIERS};
@@ -74,6 +75,7 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
     let acc = accent(tier);
     p.spawn((
         TierCard(tier),
+        Adapt::Card,
         panel(
             1,
             Node {
@@ -156,6 +158,7 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 row_gap: px(2),
                 ..default()
             },
+            Adapt::CardRight,
             Pickable::IGNORE,
         ))
         .with_children(|p| {
@@ -223,8 +226,13 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                     BackgroundColor(WELL),
                     BorderColor::all(LINE),
                     observe(
-                        move |_: On<PointerClick>, mut w: MessageWriter<StartCycleRequested>| {
-                            w.write(StartCycleRequested { tier });
+                        move |_: On<PointerClick>,
+                              gesture: Res<super::touch_scroll::ScrollGesture>,
+                              mut w: MessageWriter<StartCycleRequested>| {
+                            // A press that turned into a scroll is not a tap.
+                            if !gesture.suppress_click {
+                                w.write(StartCycleRequested { tier });
+                            }
                         },
                     ),
                 ))
@@ -277,7 +285,7 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 Pickable::IGNORE,
             ))
             .with_children(|p| {
-                p.spawn((vo(tier, V_OWNED), slot(SLOT_TIMER, false)))
+                p.spawn((vo(tier, V_OWNED), Adapt::TimerSlot, slot(SLOT_TIMER, false)))
                     .with_children(|p| {
                         p.spawn((
                             label("00:00.0", fonts.mono(FS_LABEL - 1.0), TEXT_MID),
@@ -292,6 +300,7 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 p.spawn(spacer());
                 p.spawn((
                     vo(tier, V_OWNED),
+                    Adapt::MsBar,
                     Node {
                         width: px(64),
                         height: px(6),
@@ -333,12 +342,14 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                     height: px(44),
                     ..row(SP_2)
                 },
+                Adapt::RowD,
                 Pickable::IGNORE,
             ))
             .with_children(|p| {
                 p.spawn((
                     vo(tier, V_OWNED | V_BUILD),
                     BuyButton(tier),
+                    Adapt::Buy,
                     button(
                         ButtonStyle::Buy,
                         Node {
@@ -364,6 +375,7 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 // Hidden: the price as a recessed, dashed-looking well.
                 p.spawn((
                     vo(tier, V_HIDDEN),
+                    Adapt::LockedWell,
                     Node {
                         width: px(BUY_W),
                         height: px(BUY_H),
@@ -386,11 +398,12 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                         ct(tier, CardTextKind::LockedCost),
                     ));
                 });
-                p.spawn(spacer());
+                p.spawn((spacer(), Adapt::RowSpacer));
                 // Hire button (owned, no operator yet).
                 p.spawn((
                     OperatorSlot { tier, hired: false },
                     HireButton(tier),
+                    Adapt::Hire,
                     button(
                         ButtonStyle::Buy,
                         Node {
@@ -418,6 +431,7 @@ pub fn spawn_card(p: &mut ChildSpawnerCommands, fonts: &Fonts, tier: usize) {
                 // Hired operator caption.
                 p.spawn((
                     OperatorSlot { tier, hired: true },
+                    Adapt::HiredCaption,
                     Node {
                         display: Display::None,
                         flex_direction: FlexDirection::Column,

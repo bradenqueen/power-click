@@ -4,9 +4,12 @@ pub mod icons;
 pub mod layout;
 pub mod markers;
 pub mod offline;
+pub mod phone;
+pub mod settings;
 pub mod side_panel;
 pub mod theme;
 pub mod tier_card;
+pub mod touch_scroll;
 pub mod widgets;
 
 use crate::economy::Game;
@@ -17,7 +20,9 @@ use crate::state::{AppState, GameSet, SaveSystems};
 use bevy::prelude::*;
 use bevy::ui_widgets::ScrollArea;
 use bevy::window::PrimaryWindow;
+use layout::LayoutMode;
 use markers::{Affordable, BuyButton, HireButton, UpgradeButton};
+use phone::Adapt;
 use theme::*;
 use widgets::{ButtonState, set_enabled};
 
@@ -25,10 +30,22 @@ pub struct UiPlugin;
 
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
+        // `PT_TAB=grid|upgrades|crew|stats|sync` picks the first visible page (QA hook).
+        let first_tab = std::env::var("PT_TAB")
+            .ok()
+            .and_then(|v| side_panel::Tab::from_env(&v));
         app.init_resource::<UiSnapshot>()
             .init_resource::<hud::CashDisplay>()
             .init_resource::<hud::SavedBlipTimer>()
-            .init_resource::<side_panel::ActiveTab>()
+            .insert_resource(side_panel::ActiveTab(
+                first_tab.flatten().unwrap_or_default(),
+            ))
+            .insert_resource(side_panel::PhonePage(first_tab.unwrap_or(None)))
+            .init_resource::<LayoutMode>()
+            .init_resource::<layout::SafeArea>()
+            .add_message::<crate::sync::SyncRequest>()
+            .init_resource::<settings::LinkEntry>()
+            .add_plugins(touch_scroll::TouchScrollPlugin)
             .add_systems(
                 Startup,
                 (
@@ -45,6 +62,9 @@ impl Plugin for UiPlugin {
             .add_systems(
                 Update,
                 (
+                    layout::update_layout_mode,
+                    phone::apply_layout,
+                    phone::bump_fonts,
                     snapshot,
                     (
                         tier_card::sync_card_views,
@@ -56,6 +76,10 @@ impl Plugin for UiPlugin {
                         hud::sync_buy_mode,
                         hud::saved_blip,
                         side_panel::sync_tabs,
+                        phone::sync_phone_tabs,
+                        phone::sync_status_dot,
+                        settings::clear_entry_on_link,
+                        settings::sync_settings,
                         side_panel::sync_upgrades,
                         side_panel::sync_operators,
                         side_panel::sync_stats,
@@ -96,19 +120,23 @@ fn spawn_screen(mut commands: Commands, fonts: Res<Fonts>) {
                 flex_direction: FlexDirection::Column,
                 ..default()
             },
+            Adapt::Root,
             vgrad(BG_0, BG_0B),
         ))
         .with_children(|p| {
             hud::spawn_top_bar(p, fonts);
             // Body: tier list + side panel.
-            p.spawn(Node {
-                flex_grow: 1.0,
-                min_height: px(0),
-                flex_direction: FlexDirection::Row,
-                padding: UiRect::all(px(GUTTER)),
-                column_gap: px(GUTTER),
-                ..default()
-            })
+            p.spawn((
+                Node {
+                    flex_grow: 1.0,
+                    min_height: px(0),
+                    flex_direction: FlexDirection::Row,
+                    padding: UiRect::all(px(GUTTER)),
+                    column_gap: px(GUTTER),
+                    ..default()
+                },
+                Adapt::Body,
+            ))
             .with_children(|p| {
                 // List wrapper (relative, so the buy-mode pill can float over it).
                 p.spawn(Node {
@@ -132,6 +160,7 @@ fn spawn_screen(mut commands: Commands, fonts: Res<Fonts>) {
                     .with_children(|p| {
                         p.spawn((
                             TierGrid,
+                            Adapt::TierGrid,
                             Node {
                                 display: Display::Grid,
                                 width: percent(100),
@@ -153,7 +182,24 @@ fn spawn_screen(mut commands: Commands, fonts: Res<Fonts>) {
                     hud::spawn_buy_mode_pill(p, fonts);
                 });
                 side_panel::spawn_side_panel(p, fonts);
+                // Phone: the tab pages are re-parented in here (hidden on desktop).
+                p.spawn((
+                    phone::PhonePages,
+                    Adapt::Pages,
+                    Node {
+                        display: Display::None,
+                        position_type: PositionType::Absolute,
+                        left: px(0),
+                        right: px(0),
+                        top: px(0),
+                        bottom: px(0),
+                        flex_direction: FlexDirection::Column,
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgb_u32(0x0A101D)),
+                ));
             });
+            phone::spawn_tab_bar(p, fonts);
         });
 }
 
@@ -288,26 +334,33 @@ fn fix_marker(commands: &mut Commands, e: Entity, en: bool, has: bool) {
 /// UiScale from window size, tier grid columns and side panel width.
 fn responsive(
     windows: Query<&Window, With<PrimaryWindow>>,
+    mode: Res<LayoutMode>,
     ui_scale: Option<ResMut<UiScale>>,
     mut grid: Query<&mut Node, (With<TierGrid>, Without<SidePanel>)>,
     mut panel: Query<&mut Node, (With<SidePanel>, Without<TierGrid>)>,
-    mut last: Local<Option<(f32, f32)>>,
+    mut last: Local<Option<(f32, f32, LayoutMode)>>,
 ) {
     let Ok(win) = windows.single() else {
         return;
     };
     let (w, h) = (win.width(), win.height());
-    if *last == Some((w, h)) {
+    if *last == Some((w, h, *mode)) {
         return;
     }
-    *last = Some((w, h));
+    *last = Some((w, h, *mode));
+    let phone = *mode == LayoutMode::Phone;
     if let Some(mut s) = ui_scale {
-        let scale = (w / 1280.0).min(h / 800.0).clamp(0.85, 1.25);
+        // Phones lay out in true logical px (touch targets are physical sizes).
+        let scale = if phone {
+            1.0
+        } else {
+            (w / 1280.0).min(h / 800.0).clamp(0.85, 1.25)
+        };
         if (s.0 - scale).abs() > f32::EPSILON {
             s.0 = scale;
         }
     }
-    let cols = if w >= TWO_COL_MIN_W { 2 } else { 1 };
+    let cols = if w >= TWO_COL_MIN_W && !phone { 2 } else { 1 };
     for mut node in &mut grid {
         node.grid_template_columns = vec![RepeatedGridTrack::flex(cols, 1.0)];
     }
@@ -390,6 +443,98 @@ mod tests {
     }
 
     #[test]
+    fn layout_switch_reparents_pages_without_respawn() {
+        use side_panel::{PhonePage, Tab, TabContent};
+        let mut app = app();
+        app.update();
+        let ids = |app: &mut App| -> Vec<Entity> {
+            let mut q = app.world_mut().query::<(Entity, &TabContent)>();
+            let mut v: Vec<_> = q.iter(app.world()).map(|(e, c)| (c.0 as u8, e)).collect();
+            v.sort();
+            v.into_iter().map(|(_, e)| e).collect()
+        };
+        let before = ids(&mut app);
+        assert_eq!(before.len(), 4);
+        let panel = find::<SidePanel>(&mut app, |_| true);
+        let pages = find::<phone::PhonePages>(&mut app, |_| true);
+        let parent = |app: &App, e: Entity| app.world().get::<ChildOf>(e).unwrap().parent();
+        assert!(before.iter().all(|e| parent(&app, *e) == panel));
+
+        *app.world_mut().resource_mut::<LayoutMode>() = LayoutMode::Phone;
+        app.world_mut().resource_mut::<PhonePage>().0 = Some(Tab::Stats);
+        app.update();
+        app.update();
+        assert!(before.iter().all(|e| parent(&app, *e) == pages));
+        // Only the chosen page is displayed, and the tab bar / side panel swapped.
+        let shown = before
+            .iter()
+            .filter(|e| app.world().get::<Node>(**e).unwrap().display != Display::None)
+            .count();
+        assert_eq!(shown, 1);
+        let bar = find::<phone::PhoneTabBar>(&mut app, |_| true);
+        assert_ne!(app.world().get::<Node>(bar).unwrap().display, Display::None);
+        assert_eq!(
+            app.world().get::<Node>(panel).unwrap().display,
+            Display::None
+        );
+
+        *app.world_mut().resource_mut::<LayoutMode>() = LayoutMode::Desktop;
+        app.update();
+        app.update();
+        assert!(before.iter().all(|e| parent(&app, *e) == panel));
+        assert_eq!(ids(&mut app), before, "pages must be moved, not respawned");
+        assert_eq!(app.world().get::<Node>(bar).unwrap().display, Display::None);
+    }
+
+    #[test]
+    fn sync_buttons_write_requests() {
+        use crate::sync::SyncRequest;
+        let mut app = app();
+        app.update();
+        let key = |app: &mut App, name: &str| -> Entity {
+            let mut q = app.world_mut().query::<(Entity, &Children)>();
+            let all: Vec<_> = q.iter(app.world()).map(|(e, c)| (e, c.to_vec())).collect();
+            for (e, kids) in all {
+                for k in kids {
+                    if let Some(t) = app.world().get::<Text>(k)
+                        && t.0 == name
+                        && app.world().get::<bevy::ui_widgets::Button>(e).is_some()
+                    {
+                        return e;
+                    }
+                }
+            }
+            panic!("no button {name}");
+        };
+        for c in "0123456789ABCDEF".chars() {
+            let k = key(&mut app, &c.to_string());
+            app.world_mut().trigger(Activate { entity: k });
+        }
+        app.update();
+        let link = key(&mut app, "LINK THIS DEVICE");
+        app.world_mut().trigger(Activate { entity: link });
+        let enable = key(&mut app, "TURN ON CLOUD SYNC");
+        app.world_mut().trigger(Activate { entity: enable });
+        let now = key(&mut app, "SYNC NOW");
+        app.world_mut().trigger(Activate { entity: now });
+        let mut r = app
+            .world_mut()
+            .resource_mut::<Messages<SyncRequest>>()
+            .drain()
+            .map(|m| format!("{m:?}"))
+            .collect::<Vec<_>>();
+        r.sort();
+        assert_eq!(
+            r,
+            vec![
+                "Enable".to_string(),
+                "Link(\"PT-0123-4567-89AB-CDEF\")".to_string(),
+                "Pull".to_string()
+            ]
+        );
+    }
+
+    #[test]
     fn offline_modal_collects() {
         let mut app = app();
         app.world_mut()
@@ -403,8 +548,20 @@ mod tests {
         app.update();
         let mut q = app.world_mut().query::<&markers::OfflineModal>();
         assert_eq!(q.iter(app.world()).count(), 1);
-        let collect =
-            find::<widgets::ButtonStyle>(&mut app, |s| *s == widgets::ButtonStyle::Primary);
+        let modal = find::<markers::OfflineModal>(&mut app, |_| true);
+        let mut q = app.world_mut().query::<(Entity, &widgets::ButtonStyle)>();
+        let collect = q
+            .iter(app.world())
+            .map(|(e, _)| e)
+            .find(|e| {
+                app.world().get::<widgets::ButtonStyle>(*e) == Some(&widgets::ButtonStyle::Primary)
+                    && app
+                        .world()
+                        .entity(*e)
+                        .get::<ChildOf>()
+                        .is_some_and(|c| c.parent() == modal)
+            })
+            .expect("collect button");
         app.world_mut().trigger(Activate { entity: collect });
         app.update();
         app.update();

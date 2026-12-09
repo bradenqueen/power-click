@@ -2,6 +2,7 @@
 use super::UiSnapshot;
 use super::icons::{spawn_bolt, spawn_check};
 use super::markers::{BuyModeButton, CashLabel, IncomeLabel};
+use super::phone::Adapt;
 use super::theme::*;
 use super::widgets::*;
 use crate::economy::Game;
@@ -54,14 +55,26 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             px(16),
         ),
         ZIndex(2),
+        Adapt::TopBar,
     ))
     .with_children(|p| {
+        // Phone only: small bolt in front of the cash.
+        p.spawn((
+            Node {
+                display: Display::None,
+                ..default()
+            },
+            Adapt::PhoneOnly,
+            Pickable::IGNORE,
+        ))
+        .with_children(|p| spawn_bolt(p, 22.0, MONEY));
         // Logo.
         p.spawn((
             Node {
                 width: px(250),
                 ..row(SP_3)
             },
+            Adapt::Logo,
             Pickable::IGNORE,
         ))
         .with_children(|p| {
@@ -104,6 +117,7 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 justify_content: JustifyContent::Center,
                 ..default()
             },
+            Adapt::CashSlot,
             Pickable::IGNORE,
         ))
         .with_children(|p| {
@@ -118,6 +132,7 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             p.spawn((
                 label("", fonts.semi(FS_CAPTION + 1.0), TEXT_LO),
                 CashCaption,
+                Adapt::CashCaption,
             ));
         });
 
@@ -128,6 +143,7 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 ..default()
             },
             BackgroundColor(LINE),
+            Adapt::Divider,
             Pickable::IGNORE,
         ));
 
@@ -139,17 +155,21 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 justify_content: JustifyContent::Center,
                 ..default()
             },
+            Adapt::IncomeSlot,
             Pickable::IGNORE,
         ))
         .with_children(|p| {
-            p.spawn(label("INCOME", fonts.bold(FS_CAPTION), TEXT_LO));
+            p.spawn((
+                label("INCOME", fonts.bold(FS_CAPTION), TEXT_LO),
+                Adapt::IncomeCaption,
+            ));
             p.spawn((
                 label("+$0.00/s", fonts.mono(FS_TITLE + 2.0), ENERGY),
                 IncomeLabel,
             ));
         });
 
-        p.spawn(spacer());
+        p.spawn((spacer(), Adapt::TopSpacer));
 
         // "✓ Saved" blip.
         p.spawn((
@@ -158,6 +178,7 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 justify_content: JustifyContent::FlexEnd,
                 ..row(SP_1 + 2.0)
             },
+            Adapt::SavedBlip,
             Pickable::IGNORE,
         ))
         .with_children(|p| {
@@ -171,21 +192,40 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 SavedInk,
             ));
         });
+
+        // Phone only: sync status button (cloud + status dot) that opens the Sync page.
+        super::phone::spawn_sync_button(p);
     });
 }
 
 pub fn spawn_buy_mode_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
+    // Full-width dock that floats over the list; the pill sits left (desktop) or centred (phone).
     p.spawn((
         Node {
             position_type: PositionType::Absolute,
-            left: px(SP_3),
+            left: px(0),
+            right: px(0),
             bottom: px(SP_3),
+            padding: UiRect::left(px(SP_3)),
+            justify_content: JustifyContent::FlexStart,
+            ..default()
+        },
+        Adapt::PillDock,
+        Pickable::IGNORE,
+    ))
+    .with_children(|p| spawn_pill(p, fonts));
+}
+
+fn spawn_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
+    p.spawn((
+        Node {
             height: px(44),
             padding: UiRect::axes(px(6), px(5)),
             border: UiRect::all(px(1)),
             border_radius: BorderRadius::MAX,
             ..row(SP_1)
         },
+        Adapt::Pill,
         BackgroundColor(BG_1.with_alpha(0.94)),
         BorderColor::all(LINE),
         panel_shadow(),
@@ -201,6 +241,7 @@ pub fn spawn_buy_mode_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         for mode in BuyMode::ALL {
             p.spawn((
                 BuyModeButton(mode),
+                Adapt::ModeBtn,
                 button(
                     ButtonStyle::Mode,
                     Node {
@@ -225,6 +266,7 @@ pub fn spawn_buy_mode_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 margin: UiRect::new(px(SP_2), px(SP_2), px(0), px(0)),
                 ..default()
             },
+            Adapt::PillHint,
             label("1-4", fonts.semi(FS_CAPTION), TEXT_LO.with_alpha(0.7)),
         ));
     });
