@@ -1,6 +1,7 @@
 //! UiPlugin: spawns the whole screen once, then sync systems update it in place.
 pub mod hud;
 pub mod icons;
+pub mod layout;
 pub mod markers;
 pub mod offline;
 pub mod side_panel;

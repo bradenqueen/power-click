@@ -4,16 +4,14 @@ pub mod dev;
 pub mod economy;
 pub mod fx;
 pub mod messages;
+pub mod platform;
 pub mod save;
 pub mod sim;
 pub mod state;
+pub mod sync;
 pub mod ui;
 
-use bevy::{
-    prelude::*,
-    window::{WindowResizeConstraints, WindowResolution},
-    winit::WinitSettings,
-};
+use bevy::{prelude::*, winit::WinitSettings};
 use state::{AppState, GameSet};
 
 pub const BG_0: Color = Color::srgb(0.027, 0.043, 0.086); // #070B16
@@ -21,16 +19,7 @@ pub const BG_0: Color = Color::srgb(0.027, 0.043, 0.086); // #070B16
 pub fn run() {
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
-        primary_window: Some(Window {
-            title: "Power Tycoon".into(),
-            resolution: WindowResolution::new(1280, 800),
-            resize_constraints: WindowResizeConstraints {
-                min_width: 1024.0,
-                min_height: 640.0,
-                ..default()
-            },
-            ..default()
-        }),
+        primary_window: Some(platform::primary_window()),
         close_when_requested: true,
         ..default()
     }))
@@ -43,7 +32,9 @@ pub fn run() {
 /// Everything except windowing/rendering plugins, so tests can reuse it.
 pub fn build_game(app: &mut App) {
     app.init_state::<AppState>()
-        .init_resource::<state::OfflineReport>();
+        .init_resource::<state::OfflineReport>()
+        .init_resource::<ui::layout::LayoutMode>()
+        .init_resource::<ui::layout::SafeArea>();
     messages::add_messages(app);
     app.configure_sets(
         Update,
@@ -59,5 +50,7 @@ pub fn build_game(app: &mut App) {
         ui::UiPlugin,
         fx::FxPlugin,
         dev::DevPlugin,
+        platform::PlatformPlugin,
+        sync::SyncPlugin,
     ));
 }

@@ -1,0 +1,19 @@
+[package]
+name = "power_tycoon_mobile"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+publish = false
+
+[lib]
+name = "power_tycoon_mobile"
+# cdylib: Android (libpower_tycoon_mobile.so loaded by GameActivity)
+# staticlib: iOS (linked into the Xcode app)
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+power_tycoon = { path = ".." }
+bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui", "touch"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["android-game-activity"] }

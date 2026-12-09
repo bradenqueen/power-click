@@ -166,6 +166,7 @@ dependencies = [
  "ndk-context",
  "ndk-sys",
  "num_enum",
+ "simd_cesu8",
  "thiserror 2.0.21",
 ]
 
@@ -4405,6 +4406,14 @@ dependencies = [
  "dirs",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "power_tycoon_mobile"
+version = "0.1.0"
+dependencies = [
+ "bevy",
+ "power_tycoon",
 ]
 
 [[package]]
