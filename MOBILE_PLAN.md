@@ -351,6 +351,14 @@ N0 through N2 and the backend code (N3 minus deploy) need none of these and can 
 
 ---
 
+## 13a. Execution status (2026-12-09)
+
+- **N0 done.** Workspace with the `mobile/` crate; contracts in `src/ui/layout.rs` and `src/sync/mod.rs`; desktop tests green.
+- **N1 done in CI.** The Mobile workflow builds debug and release APKs. The emulator smoke test launches the app; Vulkan starts, the process is alive after 20 s, and there are no panics. Not yet tested on the emulator: pause/resume offline earnings and surviving a kill (the code paths exist in `src/platform/lifecycle.rs`).
+- **iOS (early N5).** CI builds the simulator app with the Rust staticlib linked in (it fails if not), runs it on an iPhone simulator for 25 s, and saves a screenshot. Nothing is signed yet.
+- **N2 done on desktop.** Phone layout, bottom tabs, drag scroll with momentum, tap-cancel while scrolling, safe-area insets, and a Sync page with a code keypad. Checked with `PT_WINDOW`/`PT_LAYOUT`/`PT_SAFE_AREA` screenshots. Gaps: no landscape phone layout; the Sync page has no copy button, device list or restore; notch-cutout emulator test not run.
+- **N3 to N6 not started.** They wait on the §12 decisions.
+
 ## 14. Build and run (after N1)
 
 Android (needs Android SDK + NDK r27+, JDK 17):
