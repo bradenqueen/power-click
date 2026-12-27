@@ -11,16 +11,24 @@ pub enum BuyMode {
     X10,
     X100,
     Max,
+    Next,
 }
 
 impl BuyMode {
-    pub const ALL: [BuyMode; 4] = [BuyMode::X1, BuyMode::X10, BuyMode::X100, BuyMode::Max];
+    pub const ALL: [BuyMode; 5] = [
+        BuyMode::X1,
+        BuyMode::X10,
+        BuyMode::X100,
+        BuyMode::Max,
+        BuyMode::Next,
+    ];
     pub fn label(self) -> &'static str {
         match self {
             BuyMode::X1 => "x1",
             BuyMode::X10 => "x10",
             BuyMode::X100 => "x100",
             BuyMode::Max => "MAX",
+            BuyMode::Next => "NEXT",
         }
     }
 }

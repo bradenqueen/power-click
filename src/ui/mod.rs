@@ -419,6 +419,22 @@ mod tests {
     }
 
     #[test]
+    fn next_button_advances_to_successive_milestones() {
+        let mut app = app();
+        app.world_mut().resource_mut::<Game>().0.cash = 1e6;
+        let mode = find::<BuyModeButton>(&mut app, |b| b.0 == BuyMode::Next);
+        let buy = find::<BuyButton>(&mut app, |b| b.0 == 0);
+        app.world_mut().trigger(Activate { entity: mode });
+        app.update();
+        for target in [25, 50] {
+            app.world_mut().trigger(Activate { entity: buy });
+            app.update();
+            app.update();
+            assert_eq!(app.world().resource::<Game>().0.tiers[0].owned, target);
+        }
+    }
+
+    #[test]
     fn buttons_write_requests() {
         let mut app = app();
         app.world_mut().resource_mut::<Game>().0.cash = 1e6;

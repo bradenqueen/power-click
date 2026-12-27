@@ -91,6 +91,15 @@ pub fn buy_quantity(s: &GameState, tier: usize) -> u32 {
         BuyMode::X1 => 1,
         BuyMode::X10 => 10,
         BuyMode::X100 => 100,
+        BuyMode::Next => {
+            // Keep new tiers accessible at their single-unit unlock price.
+            let n = owned(s, tier);
+            if n == 0 {
+                1
+            } else {
+                next_milestone(n).map_or(0, |(target, _)| target - n)
+            }
+        }
         BuyMode::Max => max_affordable(tier, owned(s, tier), s.cash).max(1),
     }
 }
@@ -483,6 +492,50 @@ mod tests {
         assert!(o.unlocked);
         assert_eq!(s.cash, 0.0);
         assert_eq!(s.tiers[1].owned, 1);
+    }
+
+    #[test]
+    fn next_buys_exact_milestones_or_nothing() {
+        let mut s = GameState {
+            buy_mode: BuyMode::Next,
+            ..Default::default()
+        };
+        for (before, target) in [
+            (1, 25),
+            (24, 25),
+            (25, 50),
+            (399, 400),
+            (400, 500),
+            (500, 600),
+            (699, 700),
+        ] {
+            s.tiers[0].owned = before;
+            let count = target - before;
+            assert_eq!(buy_quantity(&s, 0), count);
+            let cost = bulk_cost(0, before, count);
+            s.cash = cost.next_down();
+            assert!(try_buy(&mut s, 0).is_none());
+            assert_eq!(s.cash, cost.next_down());
+            assert_eq!(s.tiers[0].owned, before);
+            s.cash = cost;
+            let outcome = try_buy(&mut s, 0).unwrap();
+            assert_eq!(outcome.count, count);
+            assert_eq!(outcome.milestones, vec![next_milestone(before).unwrap().1]);
+            assert_eq!(s.cash, 0.0);
+            assert_eq!(s.tiers[0].owned, target);
+        }
+    }
+
+    #[test]
+    fn next_unlocks_one_then_targets_first_speed_bonus() {
+        let mut s = GameState {
+            buy_mode: BuyMode::Next,
+            cash: 60.0,
+            ..Default::default()
+        };
+        assert_eq!(buy_quantity(&s, 1), 1);
+        assert!(try_buy(&mut s, 1).unwrap().unlocked);
+        assert_eq!(buy_quantity(&s, 1), 24);
     }
 
     #[test]

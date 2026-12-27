@@ -64,8 +64,10 @@ sudo apt-get install -y pkg-config libudev-dev libwayland-dev libxkbcommon-dev l
 
 | Key | Action |
 |---|---|
-| `1` to `4` | Buy amount: x1, x10, x100, Max |
+| `1` to `5` | Buy amount: x1, x10, x100, Max, Next |
 | Mouse wheel | Scroll the tier list |
+
+**NEXT** buys exactly enough units for the next speed or profit milestone. If you cannot afford the full batch, you keep your cash. New tiers still unlock one unit at a time.
 
 Debug builds also have these keys:
 

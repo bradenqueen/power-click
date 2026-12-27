@@ -238,6 +238,7 @@ fn spawn_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 margin: UiRect::axes(px(SP_2), px(0)),
                 ..default()
             },
+            Adapt::PillHint,
             label("BUY", fonts.bold(FS_LABEL), TEXT_LO),
         ));
         for mode in BuyMode::ALL {
@@ -269,12 +270,12 @@ fn spawn_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 ..default()
             },
             Adapt::PillHint,
-            label("1-4", fonts.semi(FS_CAPTION), TEXT_LO.with_alpha(0.7)),
+            label("1-5", fonts.semi(FS_CAPTION), TEXT_LO.with_alpha(0.7)),
         ));
     });
 }
 
-/// Keys 1-4 select the buy mode.
+/// Keys 1-5 select the buy mode.
 pub fn buy_mode_keys(keys: Option<Res<ButtonInput<KeyCode>>>, mut w: MessageWriter<SetBuyMode>) {
     let Some(keys) = keys else {
         return;
@@ -284,6 +285,7 @@ pub fn buy_mode_keys(keys: Option<Res<ButtonInput<KeyCode>>>, mut w: MessageWrit
         (KeyCode::Digit2, BuyMode::X10),
         (KeyCode::Digit3, BuyMode::X100),
         (KeyCode::Digit4, BuyMode::Max),
+        (KeyCode::Digit5, BuyMode::Next),
     ];
     for (k, m) in map {
         if keys.just_pressed(k) {

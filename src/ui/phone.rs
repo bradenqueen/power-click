@@ -229,7 +229,7 @@ fn adapt(kind: Adapt, phone: bool, safe: &SafeArea, n: &mut Node) {
         }
         Pill => n.height = px(if phone { 54 } else { 44 }),
         ModeBtn => {
-            n.width = px(if phone { 62.0 } else { MODE_W });
+            n.width = px(if phone { 56.0 } else { MODE_W });
             n.height = px(if phone { TOUCH_MIN } else { MODE_H });
         }
         UpgradeBtn => {
