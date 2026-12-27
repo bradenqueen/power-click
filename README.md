@@ -64,9 +64,17 @@ Complete ten **Contracts** in Stats, from powering a school to connecting the wh
 
 Every paid contract also grants **1 research point (RP)**. Scroll down in Upgrades to learn technologies. Choose Field kits for manual play or Smart relays for automation. The two branches converge at Superconductors and Unified dispatch. All ten contracts fund the whole tree. Research bonuses add together before multiplying achievement and upgrade bonuses.
 
-In **Operators** (Crew on phones), scroll down to connect three regions. Each adds +1% to all profits, even offline. A connected region stores one export lot every 30 seconds of active play, up to four. The market cycles through 100%, 75%, 125% and 160% every four minutes. The forecast shows when the next quote arrives. Sell all stored lots in a region or hold them for a higher price.
+In **Operators** (Crew on phones), scroll down to connect three regions. Each adds +1% to all profits, even offline. A connected region stores one export lot every 30 seconds of active play, up to four initially. The market cycles through 100%, 75%, 125% and 160% every four minutes. The forecast shows when the next quote arrives. Sell all stored lots in a region or hold them for a higher price.
 
-In **Stats**, review a new grid to earn Carbon Credits. The lifetime total is floor(150 × √(lifetime earnings / 10¹⁵)). Only new credits can be claimed. Each gives +2% global profit. A confirmed reset clears cash, tiers, crew, upgrades, connections and lots. It keeps lifetime earnings, play time, best achievement progress, contracts, research and credits.
+In **Stats**, review a new grid to earn Carbon Credits. The lifetime total is floor(150 × √(lifetime earnings / 10¹⁵)). Only new credits can be claimed. The first 100 each add +2% global profit. The rest go into your Orbital Solar reserve. This limit also applies to existing saves, which retain every earned credit. A confirmed reset clears cash, tiers, crew, upgrades, connections and lots. It keeps lifetime earnings, play time, best achievement progress, contracts, research, credits and completed Orbital Solar stages.
+
+**Orbital Solar** replaces the contract card in Stats once all ten jobs are paid. On each grid, buy every upgrade, own at least 100 of each tier, connect all three regions and let their stores fill. BUILD spends the listed cash and reserve credits plus all stored lots. Each completed stage permanently adds two storage slots to every region. Selling exports delays construction. Reserve credits come from confirmed prestige resets, and spending them never makes them claimable again.
+
+| Stage | Cash | Reserve cost | New capacity per region |
+|---|---:|---:|---:|
+| Launch complex | $1 Qa | 0 | 6 lots |
+| Collector array | $200 Qa | 1,500 | 8 lots |
+| Orbital relay | $800 Qa | 5,000 | 10 lots |
 
 The grid shows your current contract. Once you automate a tier, a **demand event** can replace the contract for 30 seconds every three minutes of play. Accept to earn a one-time bonus equal to 9 seconds of automated production at your current rate. Time away does not consume this window.
 

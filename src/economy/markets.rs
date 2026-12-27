@@ -4,6 +4,9 @@ use super::{math::add_money, model::GameState};
 use serde::{Deserialize, Serialize};
 
 pub const STOCK_LIMIT: u32 = 4;
+pub fn capacity(s: &GameState) -> u32 {
+    STOCK_LIMIT + 2 * s.orbital_stage.min(super::orbital::STAGES.len()) as u32
+}
 pub const BATCH_SECS: f64 = 30.;
 pub const QUOTES: [u32; 4] = [100, 75, 125, 160];
 
@@ -89,7 +92,7 @@ pub fn stock(s: &GameState, i: usize) -> u32 {
     let Some(c) = s.regions.get(i).filter(|c| c.connected) else {
         return 0;
     };
-    (((s.play_secs - c.since) / BATCH_SECS) as u32).min(STOCK_LIMIT)
+    (((s.play_secs - c.since) / BATCH_SECS) as u32).min(capacity(s))
 }
 
 pub fn proceeds(s: &GameState, i: usize) -> f64 {
@@ -105,7 +108,7 @@ pub fn sell(s: &mut GameState, i: usize, displayed: u32) -> bool {
         return false;
     }
     let elapsed = s.play_secs - s.regions[i].since;
-    let partial = if elapsed >= BATCH_SECS * STOCK_LIMIT as f64 {
+    let partial = if elapsed >= BATCH_SECS * capacity(s) as f64 {
         0.
     } else {
         elapsed % BATCH_SECS

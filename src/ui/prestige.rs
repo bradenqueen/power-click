@@ -125,6 +125,9 @@ pub fn sync(
     }
     let s = &game.0;
     let incoming = prestige::available(s);
+    let boost = prestige::bonus_percent(s.credits);
+    let additional = prestige::bonus_percent(s.credits.saturating_add(incoming)) - boost;
+    let reserve = crate::economy::orbital::reserve(s);
     for (action, mut node) in &mut buttons {
         set_display(
             &mut node,
@@ -133,14 +136,14 @@ pub fn sync(
     }
     for (field, mut text) in &mut fields {
         let value=match field {
-            Field::Credits=>format!("{} credits   +{}% all profits",fmt_count(s.credits),u64::from(s.credits)*2),
-            Field::Offer if incoming>0=>format!("Start a new grid for +{} credits (+{}% profit).",fmt_count(incoming),u64::from(incoming)*2),
+            Field::Credits=>format!("{} total   +{boost}% profit   {} reserve",fmt_count(s.credits),fmt_count(reserve)),
+            Field::Offer if incoming>0=>format!("New grid: +{} credits (+{additional}% profit, +{} reserve).",fmt_count(incoming),fmt_count(incoming-additional/2)),
             Field::Offer if s.credits==u32::MAX=>"Maximum credits reached.".into(),
-            Field::Offer=>format!("Earn {} in total to unlock another credit. Each gives +2% profit.",fmt_money(prestige::next_target(s))),
+            Field::Offer=>format!("Next credit at {} lifetime. First 100 add +2% each. Extras fund Orbital Solar.",fmt_money(prestige::next_target(s))),
             Field::Warning if review.failed=>"Could not save. Your grid is unchanged.".into(),
-            Field::Warning if review.armed=>"Permanent reset! Lose cash, tiers, crew, upgrades, regions and stored lots. Keep achievements, contracts, research and lifetime totals.".into(),
+            Field::Warning if review.armed=>"Permanent reset! Lose cash, tiers, crew, upgrades, regions and stored lots. Keep orbital stages, credits, achievements, contracts, research and lifetime totals.".into(),
             Field::Warning if incoming>0=>"Review what resets before committing.".into(),
-            Field::Warning=>"Credits require a grid reset.".into(),
+            Field::Warning=>"Claim new credits by resetting the grid.".into(),
         };
         set_text(&mut text, &value);
     }

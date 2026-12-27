@@ -34,7 +34,7 @@ pub fn spawn(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         (label("", fonts.bold(FS_BODY), MONEY), Field::Price),
     );
     p.spawn((label("", fonts.semi(FS_LABEL), ELECTRIC), Field::Forecast));
-    p.spawn(para("Connect for +1% to all profits per region. Store 1 lot per 30s of play. Sell at market price or wait for a better rate. Storage stops at 4 lots.",fonts.semi(FS_LABEL),TEXT_MID));
+    p.spawn(para("Connect for +1% to all profits per region. Store 1 lot per 30s of play. Sell at market price or wait for a better rate. Orbital Solar expands storage.",fonts.semi(FS_LABEL),TEXT_MID));
     for (i, r) in REGIONS.iter().enumerate() {
         p.spawn(panel(
             1,
@@ -115,8 +115,9 @@ pub fn sync(
             Field::Price => format!("MARKET {quote}%"),
             Field::Forecast => format!("Next price {next}% in {seconds}s"),
             Field::Status(i) if s.regions[i].connected => format!(
-                "Online   +1% profit   |   {}/4 lots stored",
-                markets::stock(s, i)
+                "Online   +1% profit   |   {}/{} lots stored",
+                markets::stock(s, i),
+                markets::capacity(s)
             ),
             Field::Status(i) => {
                 let r = &REGIONS[i];

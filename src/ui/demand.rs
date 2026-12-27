@@ -102,6 +102,17 @@ pub fn sync(
             job.task.into(),
             button,
         )
+    } else if let Some(stage) = crate::economy::orbital::STAGES.get(s.orbital_stage) {
+        (
+            Action::None,
+            "ORBITAL SOLAR   /   STATS".into(),
+            stage.name.into(),
+            format!(
+                "{}/{}",
+                s.orbital_stage,
+                crate::economy::orbital::STAGES.len()
+            ),
+        )
     } else {
         let left = demand::PERIOD - s.play_secs as u64 % demand::PERIOD;
         let body = if s.tiers.iter().any(|t| t.automated) {

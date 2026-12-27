@@ -458,16 +458,26 @@ fn state_is_finite(s: &GameState) -> bool {
 
 /// Run the greedy bot for `cfg.duration_secs` of simulated time.
 pub fn run(cfg: SimConfig) -> SimReport {
-    run_with(cfg, |_, _, _| {})
+    run_with(cfg, GameState::default(), |_, _, _| {})
 }
 
 /// Exercise the optional progression systems alongside the base purchase bot.
 /// Check optional goals each second, holding exports for premium prices.
 pub fn run_campaign(cfg: SimConfig) -> (SimReport, CampaignReport) {
-    use crate::economy::{contracts, demand, markets, prestige, research};
+    play_grid(cfg, GameState::default(), false)
+}
+
+/// Start from a fresh or newly prestiged grid. Optional automation-first play
+/// reverses the order in which the player explores each research branch.
+pub fn play_grid(
+    cfg: SimConfig,
+    start: GameState,
+    auto_first: bool,
+) -> (SimReport, CampaignReport) {
+    use crate::economy::{contracts, demand, markets, orbital, prestige, research};
     let mut log = CampaignReport::default();
     let mut next = 1.;
-    let report = run_with(cfg, |s, now, rec| {
+    let report = run_with(cfg, start, |s, now, rec| {
         if now < next {
             return;
         }
@@ -489,6 +499,7 @@ pub fn run_campaign(cfg: SimConfig) -> (SimReport, CampaignReport) {
             log.jobs.push(now);
         }
         for i in 0..research::TECH.len() {
+            let i = if auto_first && i < 4 { i ^ 1 } else { i };
             if research::learn(s, i) {
                 log.technologies.push(now);
                 break;
@@ -500,9 +511,17 @@ pub fn run_campaign(cfg: SimConfig) -> (SimReport, CampaignReport) {
                 log.regions.push(now);
             }
             let price = markets::quote(s.play_secs).0;
-            if price >= 125 && markets::sell(s, i, price) {
+            let stockpiling = orbital::grid_ready(s)
+                && orbital::STAGES
+                    .get(s.orbital_stage)
+                    .is_some_and(|stage| orbital::reserve(s) >= stage.credits);
+            if !stockpiling && price >= 125 && markets::sell(s, i, price) {
                 log.sales += 1;
             }
+        }
+        let stage = s.orbital_stage;
+        if orbital::build(s, stage) {
+            log.launches.push(now);
         }
         if let Some(o) = demand::offer(s)
             && demand::accept(s, o.id)
@@ -523,22 +542,21 @@ pub struct CampaignReport {
     pub technologies: Vec<f64>,
     pub regions: Vec<f64>,
     pub first_credit: Option<f64>,
+    pub launches: Vec<f64>,
     pub orders: u32,
     pub sales: u32,
 }
 
 fn run_with(
     cfg: SimConfig,
+    mut s: GameState,
     mut optional: impl FnMut(&mut GameState, f64, &mut Recorder),
 ) -> SimReport {
     let step = if cfg.step > 0.0 { cfg.step } else { 0.1 };
     let reaction = cfg.reaction_secs.max(0.0);
     let steps = (cfg.duration_secs / step).round().max(0.0) as u64;
 
-    let mut s = GameState {
-        buy_mode: BuyMode::X1,
-        ..GameState::default()
-    };
+    s.buy_mode = BuyMode::X1;
     let mut unlock_secs = [None; TIER_COUNT];
     unlock_secs[0] = Some(0.0);
     let mut rec = Recorder {

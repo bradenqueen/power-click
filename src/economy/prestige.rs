@@ -2,6 +2,13 @@
 //! repeatable grant for the same lifetime earnings.
 use super::{achievements::Progress, model::GameState};
 
+/// Keep the first 100 credits productive. Further credits fund orbital projects.
+pub const ACTIVE_LIMIT: u32 = 100;
+
+pub fn bonus_percent(credits: u32) -> u32 {
+    credits.min(ACTIVE_LIMIT) * 2
+}
+
 pub fn entitlement(lifetime: f64) -> u32 {
     (150. * (lifetime / 1e15).sqrt()).floor() as u32
 }
@@ -20,6 +27,7 @@ pub fn restart(s: &GameState) -> Option<GameState> {
     }
     Some(GameState {
         credits: entitlement(s.lifetime_earned),
+        orbital_stage: s.orbital_stage,
         last_order: s.last_order,
         autosave_secs: s.autosave_secs,
         records: Progress::from_game(s),
@@ -62,7 +70,7 @@ mod tests {
         assert_eq!(fresh.contracts, 2);
         assert_eq!(fresh.research, 1);
         assert_eq!(Progress::from_game(&fresh).bonus_percent(), 1);
-        assert_eq!(revenue_per_cycle(&fresh, 0), 1.05 * 1.01 * 4.);
+        assert_eq!(revenue_per_cycle(&fresh, 0), 1.05 * 3. * 1.01);
         assert!(restart(&fresh).is_none());
         fresh.lifetime_earned = 4e15;
         assert_eq!(available(&fresh), 150);

@@ -52,6 +52,8 @@ pub struct GameState {
     pub cash: f64,
     pub lifetime_earned: f64,
     pub credits: u32,
+    /// Completed Orbital Solar stages. Credits remain a lifetime counter.
+    pub orbital_stage: usize,
     pub last_order: u64,
     /// Seconds between periodic saves. Lifecycle saves remain independent.
     pub autosave_secs: u32,
@@ -79,6 +81,7 @@ impl Default for GameState {
             cash: 0.0,
             lifetime_earned: 0.0,
             credits: 0,
+            orbital_stage: 0,
             last_order: 0,
             autosave_secs: super::data::AUTOSAVE_SECS as u32,
             records: Default::default(),
@@ -122,6 +125,7 @@ impl GameState {
         self.tiers.resize_with(TIER_COUNT, TierState::default);
         self.upgrades.resize(UPGRADE_COUNT, false);
         self.contracts = self.contracts.min(super::contracts::CAMPAIGN.len());
+        super::orbital::normalize(self);
         super::research::normalize(self);
         if !Self::SAVE_INTERVALS.contains(&self.autosave_secs) {
             self.autosave_secs = super::data::AUTOSAVE_SECS as u32;

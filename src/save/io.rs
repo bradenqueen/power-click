@@ -267,6 +267,27 @@ mod tests {
     }
 
     #[test]
+    fn prior_campaign_credits_become_reserves_without_repaying_jobs() {
+        use crate::economy::{orbital, prestige};
+        let d = TempDir::new("orbital-upgrade");
+        fs::write(save_path(&d.0),br#"{"version":1,"credits":1950,"contracts":10,"research":63,"cash":42.0,"lifetime_earned":169000000000000000,"autosave_secs":30,"regions":[{"connected":true},{},{}]}"#).unwrap();
+        let LoadResult::Loaded(mut s) = load_from(&d.0) else {
+            panic!("campaign rejected")
+        };
+        assert_eq!((s.contracts, s.research, s.autosave_secs), (10, 63, 30));
+        assert!(s.regions[0].connected);
+        assert_eq!((s.cash, s.credits, s.orbital_stage), (42., 1950, 0));
+        assert_eq!(orbital::reserve(&s), 1850);
+        assert_eq!(prestige::available(&s), 0);
+        write_atomic_in(&d.0, &s).unwrap();
+        assert_eq!(load_from(&d.0), LoadResult::Loaded(s.clone()));
+        s.orbital_stage = usize::MAX;
+        s.normalize();
+        assert_eq!(s.orbital_stage, 2);
+        assert_eq!(orbital::reserve(&s), 350);
+    }
+
+    #[test]
     fn save_roundtrip_equal() {
         let d = TempDir::new("roundtrip");
         let mut s = GameState {

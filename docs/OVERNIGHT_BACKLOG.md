@@ -20,7 +20,7 @@ These four ideas came from Braden after the original roadmap. Each slice include
 5. Achievements. Delivered in `5a330fb` with ten goals and permanent profit bonuses.
 6. Next milestone buying. Delivered in `e7d7f3d` with older-reader fallback in `9877351`.
 7. Web build with local storage. Deferred.
-8. Extra tiers and a second currency. Reassess after regions and prestige.
+8. Orbital Solar delivered as a permanent three-stage project using reserve credits. Dyson Swarm and further production tiers remain open.
 
 MOBILE_PLAN.md §12a keeps cloud sync and the server deferred. Prioritize playable, tested loops over completing every item in one night.
 
@@ -31,10 +31,16 @@ MOBILE_PLAN.md §12a keeps cloud sync and the server deferred. Prioritize playab
 ## Integrated progression
 
 - Delivered an earned-cash campaign simulation in `tests/campaign.rs`. Run `cargo test --test campaign -- --nocapture` to inspect the 150-minute report. The initial completionist strategy reached Fusion in 19:56 and bought the last upgrade at 41:54. It completes every job, technology, region and achievement before testing prestige.
-- Delivered PLAN §11.2 checks for optional play alongside the base pacing gates. After tuning, Fusion unlocks at 31:48, the final job pays at 42:37 and the last upgrade arrives at 62:49. Test alternate research paths and player reactions before making further balance changes.
+- Delivered PLAN §11.2 checks for optional play alongside the base pacing gates. After tuning, Fusion unlocks at 31:48, the final job pays at 42:37 and the last upgrade arrives at 62:49. See the repeat-grid comparison below.
+
+## Repeat grids and Orbital Solar
+
+- Run `cargo test --test replay -- --nocapture`. Both paths fund three grids with normal gameplay, serialize the prestige result and reload between grids. The manual-first route plays 75 minutes at a 1-second reaction delay. Automation-first plays 70 minutes with 1.5-second reactions and two hours away per grid. Both use 0.2-second steps.
+- Before balancing, Fusion on grid three took 21.6 and 18.4 seconds respectively. With the first 100 credits applying to profit, repeat Fusion takes about 11 minutes. Earlier saves retain all earned credits. Credits above 100 now fund Orbital Solar instead of increasing revenue.
+- The Launch complex, Collector array and Orbital relay require a mature grid, cash and full regional stores. Each raises capacity permanently by two lots per region. The two later projects spend reserve credits without rolling back lifetime entitlement.
 
 ## Recommended next work
 
-1. Test multi-prestige campaigns with both research paths and varied player reaction times. Measure how quickly retained bonuses change later runs.
-2. Use those results to scope a late-game tier and additional resource sink after the final upgrade. Check existing save normalization and mobile scrolling before adding a tier.
-3. Continue the original settings work with saved notation preferences. Coordinate UI integration separately.
+1. Evaluate a repeatable late-game export order that rewards using the larger stores after the Orbital relay. Test when holding for the order beats selling at the peak quote.
+2. Exercise early prestige and mixed manual play with shorter sessions. Measure player guidance when an orbital build still needs regions or upgrades.
+3. Continue saved notation preferences, coordinating shared UI work separately.

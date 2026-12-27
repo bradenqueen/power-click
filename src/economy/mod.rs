@@ -7,6 +7,7 @@ pub mod format;
 pub mod markets;
 pub mod math;
 pub mod model;
+pub mod orbital;
 pub mod prestige;
 pub mod research;
 
