@@ -64,6 +64,8 @@ Complete ten **Contracts** in Stats, from powering a school to connecting the wh
 
 Every paid contract also grants **1 research point (RP)**. Scroll down in Upgrades to learn technologies. Choose Field kits for manual play or Smart relays for automation. The two branches converge at Superconductors and Unified dispatch. All ten contracts fund the whole tree. Research bonuses add together before multiplying achievement and upgrade bonuses.
 
+In **Operators** (Crew on phones), scroll down to connect three regions. Each adds +5% to all profits, even offline. A connected region stores one export lot every 30 seconds of active play, up to four. The market cycles through 100%, 75%, 125% and 160% every four minutes. The forecast shows when the next quote arrives. Sell all stored lots in a region or hold them for a higher price.
+
 Open **Stats** to track ten achievements across construction, expansion, staffing and research. Each earned achievement automatically adds one percentage point to all profits, including offline earnings. Existing grids receive credit immediately.
 
 **Controls:**

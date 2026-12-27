@@ -61,6 +61,7 @@ pub struct GameState {
     pub contracts: usize,
     /// Technology IDs purchased with points from paid contracts.
     pub research: u16,
+    pub regions: [super::markets::Connection; super::markets::REGIONS.len()],
     pub last_seen_unix: u64,
     pub play_secs: f64,
 }
@@ -78,6 +79,7 @@ impl Default for GameState {
             buy_mode: BuyMode::X1,
             contracts: 0,
             research: 0,
+            regions: Default::default(),
             last_seen_unix: 0,
             play_secs: 0.0,
         }
@@ -109,6 +111,11 @@ impl GameState {
         } else {
             0.0
         };
+        for region in &mut self.regions {
+            if !region.since.is_finite() || region.since < 0. || region.since > self.play_secs {
+                region.since = self.play_secs;
+            }
+        }
         // Largest f64 below 1.0.
         let below_one = f64::from_bits(1.0f64.to_bits() - 1);
         for t in &mut self.tiers {

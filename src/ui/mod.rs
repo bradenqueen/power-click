@@ -4,6 +4,7 @@ pub mod hud;
 pub mod icons;
 pub mod layout;
 pub mod markers;
+mod markets;
 pub mod offline;
 pub mod phone;
 mod research;
@@ -86,7 +87,7 @@ impl Plugin for UiPlugin {
                         side_panel::sync_operators,
                         side_panel::sync_stats,
                         contracts::sync,
-                        research::sync,
+                        (research::sync, markets::sync),
                         offline::roll_up,
                         responsive,
                     ),
@@ -420,6 +421,23 @@ mod tests {
         app.update();
         let mut q = app.world_mut().query::<&markers::TierCard>();
         assert_eq!(q.iter(app.world()).count(), TIER_COUNT);
+    }
+
+    #[test]
+    fn connected_region_sells_once_at_displayed_price() {
+        let mut app = app();
+        let button = find::<markets::Dispatch>(&mut app, |b| b.region == 0);
+        let s = &mut app.world_mut().resource_mut::<Game>().0;
+        s.cash = 2500.;
+        s.tiers[1].owned = 5;
+        s.tiers[0].automated = true;
+        app.world_mut().trigger(Activate { entity: button });
+        app.world_mut().resource_mut::<Game>().0.play_secs = 35.;
+        app.update();
+        let cash = app.world().resource::<Game>().0.cash;
+        app.world_mut().trigger(Activate { entity: button });
+        app.world_mut().trigger(Activate { entity: button });
+        assert_eq!(app.world().resource::<Game>().0.cash, cash + 400.);
     }
 
     #[test]

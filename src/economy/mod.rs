@@ -3,6 +3,7 @@ pub mod achievements;
 pub mod contracts;
 pub mod data;
 pub mod format;
+pub mod markets;
 pub mod math;
 pub mod model;
 pub mod research;

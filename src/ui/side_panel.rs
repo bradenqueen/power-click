@@ -572,6 +572,7 @@ fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             });
         });
     }
+    super::markets::spawn(p, fonts);
 }
 
 fn stat_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, stat: Stat, color: Color) {
@@ -809,7 +810,7 @@ fn grid_goal(s: &crate::economy::model::GameState) -> (String, String, f32) {
     } else {
         let count = target - weakest.owned;
         format!(
-            "{name}: add {count} units for {}.",
+            "{name}: add {count} for {}.",
             fmt_money(math::bulk_cost(i, weakest.owned, count))
         )
     };
@@ -898,7 +899,7 @@ mod grid_tests {
         s.tiers[2].owned = 49;
         let (summary, hint, fraction) = grid_goal(&s);
         assert!(summary.starts_with("8/9 tiers at 50"));
-        assert!(hint.starts_with("Solar Farms: add 1 unit"));
+        assert!(hint.starts_with("Solar Farms: add 1"));
         assert!((fraction - 224. / 225.).abs() < 1e-6);
         s.tiers[2].owned = 400;
         assert_eq!(grid_goal(&s).2, 1.);
