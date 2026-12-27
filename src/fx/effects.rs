@@ -60,7 +60,8 @@ const POP_AMOUNT: f32 = 0.06;
 const GLOW_PERIOD: f32 = 1.2;
 const GLOW_MIN: f32 = 0.15;
 const GLOW_MAX: f32 = 0.45;
-const FLOAT_MIN_INTERVAL: f32 = 0.25; // 4 per second per tier
+/// One label per tier at a time. Payouts in between are summed into the next one.
+const FLOAT_MIN_INTERVAL: f32 = FLOAT_SECS;
 const FLOAT_RISE: f32 = 40.0;
 const FLOAT_SECS: f32 = 0.9;
 const FLOAT_FADE_SECS: f32 = 0.4;
@@ -534,7 +535,8 @@ fn tier_cards(q: &Query<(Entity, &TierCard)>) -> [Option<Entity>; TIER_COUNT] {
     out
 }
 
-/// Rising label child of a card: a carrier that translates, with a text child that fades.
+/// Rises over the tier badge, the one part of a card without text.
+/// A label child of a card: a carrier that translates, with a text child that fades.
 fn spawn_float_text(
     commands: &mut Commands,
     seq: &mut FxSeq,
@@ -548,8 +550,8 @@ fn spawn_float_text(
         seq.transient(2),
         ChildOf(card),
         fx_node(Node {
-            left: percent(rng.range(44.0, 60.0)),
-            top: percent(rng.range(32.0, 42.0)),
+            left: px(rng.range(4.0, 8.0)),
+            top: px(46),
             ..default()
         }),
         ZIndex(20),
@@ -605,7 +607,7 @@ pub fn floating_income(
         limiter.last[tier] = now;
         if let Some(card) = cards[tier] {
             let text = format!("+{}", fmt_money(amount));
-            spawn_float_text(&mut commands, &mut seq, &mut rng, card, text, MONEY, 16.0);
+            spawn_float_text(&mut commands, &mut seq, &mut rng, card, text, TEXT_HI, 14.0);
         }
     }
 }

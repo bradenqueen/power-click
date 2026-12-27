@@ -1,13 +1,24 @@
 //! Regions add steady profit and a small dispatchable surplus. Active play
 //! fills storage. The ordinary offline payout already includes region bonuses.
-use super::{math::add_money, model::GameState};
+use super::{
+    math::{add_money, total_income},
+    model::GameState,
+    research, tenders,
+};
 use serde::{Deserialize, Serialize};
 
 pub const STOCK_LIMIT: u32 = 4;
 pub fn capacity(s: &GameState) -> u32 {
     STOCK_LIMIT + 2 * s.orbital_stage.min(super::orbital::STAGES.len()) as u32
 }
-pub const BATCH_SECS: f64 = 30.;
+/// Active seconds to fill one lot.
+pub fn batch_secs(s: &GameState) -> f64 {
+    if research::learned(s, research::FAST_LOADING) {
+        24.
+    } else {
+        30.
+    }
+}
 pub const QUOTES: [u32; 4] = [100, 75, 125, 160];
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Serialize, Deserialize)]
@@ -24,7 +35,11 @@ pub struct Region {
     pub units: u32,
     pub crew: usize,
     pub price: f64,
+    /// Lowest price of a lot at the par quote.
     pub base_export: f64,
+    /// Seconds of automated income a lot is worth at full tender standing, so exports
+    /// still matter when the grid has outgrown the base price.
+    pub income_secs: f64,
 }
 
 pub const REGIONS: [Region; 3] = [
@@ -35,6 +50,7 @@ pub const REGIONS: [Region; 3] = [
         crew: 1,
         price: 2500.,
         base_export: 400.,
+        income_secs: 0.75,
     },
     Region {
         name: "Highland county",
@@ -43,6 +59,7 @@ pub const REGIONS: [Region; 3] = [
         crew: 4,
         price: 10e6,
         base_export: 1.5e6,
+        income_secs: 1.,
     },
     Region {
         name: "Capital corridor",
@@ -51,6 +68,7 @@ pub const REGIONS: [Region; 3] = [
         crew: 7,
         price: 100e9,
         base_export: 15e9,
+        income_secs: 1.5,
     },
 ];
 
@@ -92,28 +110,35 @@ pub fn stock(s: &GameState, i: usize) -> u32 {
     let Some(c) = s.regions.get(i).filter(|c| c.connected) else {
         return 0;
     };
-    (((s.play_secs - c.since) / BATCH_SECS) as u32).min(capacity(s))
+    (((s.play_secs - c.since) / batch_secs(s)) as u32).min(capacity(s))
 }
 
-pub fn proceeds(s: &GameState, i: usize) -> f64 {
+/// Value of one lot at the par quote.
+pub fn lot_value(s: &GameState, i: usize) -> f64 {
     REGIONS.get(i).map_or(0., |r| {
-        r.base_export * stock(s, i) as f64 * quote(s.play_secs).0 as f64 / 100.
+        r.base_export
+            .max(r.income_secs * tenders::standing(s) * total_income(s))
+            .min(f64::MAX)
     })
 }
-
+/// Remove `lots` finished lots, keeping the batch in progress. A full store stopped
+/// loading, so it has none.
+pub(super) fn take(s: &mut GameState, i: usize, lots: u32) {
+    let (batch, full) = (batch_secs(s), capacity(s));
+    let elapsed = (s.play_secs - s.regions[i].since).min(batch * f64::from(full));
+    s.regions[i].since = s.play_secs - (elapsed - batch * f64::from(lots)).max(0.);
+}
+pub fn proceeds(s: &GameState, i: usize) -> f64 {
+    (lot_value(s, i) * stock(s, i) as f64 * quote(s.play_secs).0 as f64 / 100.).min(f64::MAX)
+}
 /// Reject stale quotes, e.g. a tap delivered as the price changes.
 pub fn sell(s: &mut GameState, i: usize, displayed: u32) -> bool {
     let amount = proceeds(s, i);
     if amount <= 0. || displayed != quote(s.play_secs).0 {
         return false;
     }
-    let elapsed = s.play_secs - s.regions[i].since;
-    let partial = if elapsed >= BATCH_SECS * capacity(s) as f64 {
-        0.
-    } else {
-        elapsed % BATCH_SECS
-    };
-    s.regions[i].since = s.play_secs - partial;
+    let lots = stock(s, i);
+    take(s, i, lots);
     s.cash = add_money(s.cash, amount);
     s.lifetime_earned = add_money(s.lifetime_earned, amount);
     true
@@ -172,5 +197,27 @@ mod tests {
         s.play_secs = 240.;
         assert_eq!(stock(&s, 0), 0);
         assert_eq!(quote(240.), (100, 75, 60));
+    }
+
+    #[test]
+    fn a_large_grid_sells_lots_for_their_share_of_income() {
+        let mut s = GameState::default();
+        s.regions[2].connected = true;
+        s.play_secs = 30.;
+        assert_eq!(proceeds(&s, 2), 15e9);
+        for t in &mut s.tiers {
+            t.owned = 300;
+            t.automated = true;
+        }
+        // Contract customers pay the base price only.
+        assert_eq!(proceeds(&s, 2), 15e9);
+        s.contracts = crate::economy::contracts::CAMPAIGN.len();
+        s.tenders = 9;
+        let income = total_income(&s);
+        assert!(income > 1e12);
+        assert_eq!(proceeds(&s, 2), 1.5 * income);
+        // Full stores of all three regions stay well below what the grid earns meanwhile.
+        let share: f64 = REGIONS.iter().map(|r| r.income_secs).sum();
+        assert!(share * 1.6 / 24. < 0.25);
     }
 }

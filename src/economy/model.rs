@@ -55,6 +55,8 @@ pub struct GameState {
     /// Completed Orbital Solar stages. Credits remain a lifetime counter.
     pub orbital_stage: usize,
     pub last_order: u64,
+    /// Export tenders delivered, across all grids.
+    pub tenders: u32,
     /// Seconds between periodic saves. Lifecycle saves remain independent.
     pub autosave_secs: u32,
     pub records: super::achievements::Progress,
@@ -83,6 +85,7 @@ impl Default for GameState {
             credits: 0,
             orbital_stage: 0,
             last_order: 0,
+            tenders: 0,
             autosave_secs: super::data::AUTOSAVE_SECS as u32,
             records: Default::default(),
             tiers,
@@ -126,6 +129,9 @@ impl GameState {
         self.upgrades.resize(UPGRADE_COUNT, false);
         self.contracts = self.contracts.min(super::contracts::CAMPAIGN.len());
         super::orbital::normalize(self);
+        if self.contracts < super::contracts::CAMPAIGN.len() {
+            self.tenders = 0;
+        }
         super::research::normalize(self);
         if !Self::SAVE_INTERVALS.contains(&self.autosave_secs) {
             self.autosave_secs = super::data::AUTOSAVE_SECS as u32;
@@ -137,6 +143,10 @@ impl GameState {
         } else {
             0.0
         };
+        // A demand event from the future would block every order until then.
+        self.last_order = self
+            .last_order
+            .min(self.play_secs as u64 / super::demand::PERIOD);
         for region in &mut self.regions {
             if !region.since.is_finite() || region.since < 0. || region.since > self.play_secs {
                 region.since = self.play_secs;

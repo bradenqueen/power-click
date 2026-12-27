@@ -5,6 +5,7 @@ use crate::{
         data::TIERS,
         format::fmt_money,
         markets::{self, REGIONS},
+        tenders,
     },
     state::AppState,
 };
@@ -34,7 +35,7 @@ pub fn spawn(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         (label("", fonts.bold(FS_BODY), MONEY), Field::Price),
     );
     p.spawn((label("", fonts.semi(FS_LABEL), ELECTRIC), Field::Forecast));
-    p.spawn(para("Connect for +1% to all profits per region. Store 1 lot per 30s of play. Sell at market price or wait for a better rate. Orbital Solar expands storage.",fonts.semi(FS_LABEL),TEXT_MID));
+    p.spawn(para("Each region adds +1% to all profits and stores export lots while you play. Sell now or wait for a better price.",fonts.semi(FS_LABEL),TEXT_MID));
     for (i, r) in REGIONS.iter().enumerate() {
         p.spawn(panel(
             1,
@@ -88,15 +89,26 @@ pub fn spawn(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
 
 pub fn sync(
     game: Res<Game>,
-    mut buttons: Query<(&mut Dispatch, &mut ButtonState)>,
+    mut buttons: Query<(&mut Dispatch, &mut ButtonState, &mut ButtonStyle)>,
     mut fields: Query<(&Field, &mut Text)>,
 ) {
     let s = &game.0;
     let (quote, next, seconds) = markets::quote(s.play_secs);
     let crew = s.tiers.iter().filter(|t| t.automated).count();
-    for (mut b, mut st) in &mut buttons {
+    // Lots saved for a tender can still be sold, but that is not the main action.
+    let saving = tenders::open(s) && !tenders::needs_storage(s);
+    for (mut b, mut st, mut style) in &mut buttons {
         let i = b.region;
         let selling = s.regions[i].connected;
+        let wanted = if selling && saving {
+            ButtonStyle::Ghost
+        } else {
+            ButtonStyle::Buy
+        };
+        if *style != wanted {
+            *style = wanted;
+            st.restyle();
+        }
         if b.selling != selling || b.quote != quote {
             b.selling = selling;
             b.quote = quote;
@@ -115,9 +127,10 @@ pub fn sync(
             Field::Price => format!("MARKET {quote}%"),
             Field::Forecast => format!("Next price {next}% in {seconds}s"),
             Field::Status(i) if s.regions[i].connected => format!(
-                "Online   +1% profit   |   {}/{} lots stored",
+                "Online   +1% profit   |   {}/{} lots {}",
                 markets::stock(s, i),
-                markets::capacity(s)
+                markets::capacity(s),
+                if saving { "saved for tender" } else { "stored" }
             ),
             Field::Status(i) => {
                 let r = &REGIONS[i];
@@ -135,7 +148,7 @@ pub fn sync(
             }
             Field::Action(i) if markets::stock(s, i) == 0 => format!(
                 "NEXT LOT IN {}s",
-                (markets::BATCH_SECS - (s.play_secs - s.regions[i].since)).ceil() as u32
+                (markets::batch_secs(s) - (s.play_secs - s.regions[i].since)).ceil() as u32
             ),
             Field::Action(i) => format!("SELL ALL   +{}", fmt_money(markets::proceeds(s, i))),
         };

@@ -474,7 +474,7 @@ pub fn play_grid(
     start: GameState,
     auto_first: bool,
 ) -> (SimReport, CampaignReport) {
-    use crate::economy::{contracts, demand, markets, orbital, prestige, research};
+    use crate::economy::{contracts, demand, markets, orbital, prestige, research, tenders};
     let mut log = CampaignReport::default();
     let mut next = 1.;
     let report = run_with(cfg, start, |s, now, rec| {
@@ -505,17 +505,22 @@ pub fn play_grid(
                 break;
             }
         }
+        let stockpiling = orbital::grid_ready(s)
+            && orbital::STAGES
+                .get(s.orbital_stage)
+                .is_some_and(|stage| orbital::reserve(s) >= stage.credits);
+        let tendering = tenders::open(s) && !tenders::needs_storage(s);
+        let tender = s.tenders;
+        if !stockpiling && tenders::deliver(s, tender) {
+            log.tenders += 1;
+        }
         for i in 0..markets::REGIONS.len() {
             // Leave money available for the bot's next construction project.
             if s.cash >= 2. * markets::REGIONS[i].price && markets::connect(s, i) {
                 log.regions.push(now);
             }
             let price = markets::quote(s.play_secs).0;
-            let stockpiling = orbital::grid_ready(s)
-                && orbital::STAGES
-                    .get(s.orbital_stage)
-                    .is_some_and(|stage| orbital::reserve(s) >= stage.credits);
-            if !stockpiling && price >= 125 && markets::sell(s, i, price) {
+            if !stockpiling && !tendering && price >= 125 && markets::sell(s, i, price) {
                 log.sales += 1;
             }
         }
@@ -545,6 +550,7 @@ pub struct CampaignReport {
     pub launches: Vec<f64>,
     pub orders: u32,
     pub sales: u32,
+    pub tenders: u32,
 }
 
 fn run_with(

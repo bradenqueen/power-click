@@ -1,4 +1,4 @@
-//! Side panel with Upgrades / Operators / Stats tabs.
+//! Side panel with Upgrades / Crew / Market / Stats tabs.
 use super::icons::{spawn_check, spawn_lock, spawn_tier_glyph};
 use super::layout::LayoutMode;
 use super::markers::{HireButton, UpgradeButton};
@@ -28,6 +28,7 @@ pub enum Tab {
     #[default]
     Upgrades,
     Operators,
+    Market,
     Stats,
     /// Cloud sync settings (`settings.rs`).
     Sync,
@@ -40,6 +41,7 @@ impl Tab {
             "grid" => Some(None),
             "upgrades" => Some(Some(Tab::Upgrades)),
             "crew" | "operators" => Some(Some(Tab::Operators)),
+            "market" => Some(Some(Tab::Market)),
             "stats" => Some(Some(Tab::Stats)),
             "sync" | "settings" if crate::sync::ENABLED => Some(Some(Tab::Sync)),
             _ => None,
@@ -118,7 +120,7 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             Node {
                 height: px(48),
                 flex_shrink: 0.0,
-                padding: UiRect::axes(px(SP_2), px(SP_1)),
+                padding: UiRect::axes(px(SP_1), px(SP_1)),
                 border: UiRect::bottom(px(1)),
                 ..row(SP_1)
             },
@@ -131,7 +133,8 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         .with_children(|p| {
             for (tab, name) in [
                 (Tab::Upgrades, "UPGRADES"),
-                (Tab::Operators, "OPERATORS"),
+                (Tab::Operators, "CREW"),
+                (Tab::Market, "MARKET"),
                 (Tab::Stats, "STATS"),
             ] {
                 p.spawn((
@@ -151,6 +154,7 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 ))
                 .with_children(|p| {
                     p.spawn(ink(name, fonts.bold(FS_BODY), Ink::Label));
+                    super::badges::spawn(p, tab, 5.0, px(1));
                     p.spawn((
                         Node {
                             position_type: PositionType::Absolute,
@@ -208,6 +212,10 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             .with_children(|p| spawn_upgrades(p, fonts));
         p.spawn(tab_content(Tab::Operators))
             .with_children(|p| spawn_operators(p, fonts));
+        p.spawn(tab_content(Tab::Market)).with_children(|p| {
+            super::tenders::spawn(p, fonts);
+            super::markets::spawn(p, fonts);
+        });
         p.spawn(tab_content(Tab::Stats))
             .with_children(|p| spawn_stats(p, fonts));
         if crate::sync::ENABLED {
@@ -571,7 +579,6 @@ fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             });
         });
     }
-    super::markets::spawn(p, fonts);
 }
 
 fn stat_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, stat: Stat, color: Color) {

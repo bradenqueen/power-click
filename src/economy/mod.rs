@@ -10,6 +10,7 @@ pub mod model;
 pub mod orbital;
 pub mod prestige;
 pub mod research;
+pub mod tenders;
 
 use std::time::Instant;
 

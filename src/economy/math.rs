@@ -197,6 +197,7 @@ pub fn revenue_per_cycle(s: &GameState, tier: usize) -> f64 {
             * upgrade_multiplier(s, tier)
             * super::research::multiplier(s, tier)
             * super::markets::multiplier(s)
+            * (1. + super::tenders::bonus_percent(s) / 100.)
             * (1. + super::prestige::bonus_percent(s.credits) as f64 / 100.)
             * (1.0 + super::achievements::Progress::from_game(s).bonus_percent() as f64 / 100.0),
     )
@@ -379,13 +380,22 @@ pub fn try_upgrade(s: &mut GameState, id: usize) -> bool {
     }
 }
 
-/// Clamps secs to [0, OFFLINE_CAP_SECS]; returns earned. Manual tiers pay at
+/// Longest time away that still pays.
+pub fn offline_cap_secs(s: &GameState) -> f64 {
+    if super::research::learned(s, super::research::LONG_WATCH) {
+        1.5 * OFFLINE_CAP_SECS
+    } else {
+        OFFLINE_CAP_SECS
+    }
+}
+
+/// Clamps secs to [0, offline_cap_secs]; returns earned. Manual tiers pay at
 /// most their one pending cycle. Offline time is not added to `play_secs`.
 pub fn apply_offline(s: &mut GameState, secs: f64) -> f64 {
     let secs = if secs.is_nan() {
         0.0
     } else {
-        secs.clamp(0.0, OFFLINE_CAP_SECS)
+        secs.clamp(0.0, offline_cap_secs(s))
     };
     let play = s.play_secs;
     let pays = advance(s, secs);

@@ -11,6 +11,9 @@ use bevy::ui_widgets::{Activate, observe};
 
 #[derive(Component)]
 pub struct Learn(pub usize);
+/// Card of one technology, hidden once learned like bought upgrades.
+#[derive(Component)]
+pub struct TechCard(usize);
 #[derive(Component)]
 pub enum Field {
     Points,
@@ -25,18 +28,21 @@ pub fn spawn(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         (label("", fonts.bold(FS_BODY), MONEY), Field::Points),
     );
     p.spawn(para(
-        "Each paid contract in Stats gives 1 research point. Choose a branch to start.",
+        "Each paid contract gives 1 research point. Later, so does every 5th export tender.",
         fonts.semi(FS_LABEL),
         TEXT_MID,
     ));
     for (i, t) in TECH.iter().enumerate() {
-        p.spawn(panel(
-            1,
-            Node {
-                flex_shrink: 0.,
-                padding: UiRect::all(px(SP_2)),
-                ..row(SP_2)
-            },
+        p.spawn((
+            TechCard(i),
+            panel(
+                1,
+                Node {
+                    flex_shrink: 0.,
+                    padding: UiRect::all(px(SP_2)),
+                    ..row(SP_2)
+                },
+            ),
         ))
         .with_children(|p| {
             p.spawn(Node {
@@ -82,9 +88,13 @@ pub fn spawn(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
 pub fn sync(
     game: Res<Game>,
     mut buttons: Query<(&Learn, &mut ButtonState)>,
+    mut cards: Query<(&TechCard, &mut Node)>,
     mut fields: Query<(&Field, &mut Text)>,
 ) {
     let s = &game.0;
+    for (card, mut node) in &mut cards {
+        set_display(&mut node, !research::learned(s, card.0));
+    }
     for (id, mut st) in &mut buttons {
         let enabled = research::can_learn(s, id.0);
         if st.enabled != enabled {
@@ -93,8 +103,14 @@ pub fn sync(
     }
     for (field, mut text) in &mut fields {
         let value = match *field {
-            Field::Points => format!("{} RP available", research::points(s)),
-            Field::Action(i) if research::learned(s, i) => "ACTIVE".into(),
+            Field::Points => {
+                let known = (0..TECH.len()).filter(|&i| research::learned(s, i)).count();
+                format!(
+                    "{} RP   {known}/{} learned",
+                    research::points(s),
+                    TECH.len()
+                )
+            }
             Field::Action(i) if TECH[i].parents.iter().any(|&p| !research::learned(s, p)) => {
                 "LOCKED".into()
             }

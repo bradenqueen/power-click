@@ -4,10 +4,18 @@
 use super::{
     math::{add_money, total_income},
     model::GameState,
+    research,
 };
 
 pub const PERIOD: u64 = 180;
-pub const BONUS_SECONDS: u64 = 9;
+/// Seconds of automated income paid by one order.
+pub fn bonus_secs(s: &GameState) -> u64 {
+    if research::learned(s, research::DEMAND_DESK) {
+        18
+    } else {
+        9
+    }
+}
 const DURATION: u64 = 30;
 const EVENTS: [&str; 3] = ["Heatwave", "Night market", "Cold snap"];
 
@@ -32,7 +40,7 @@ pub fn offer(s: &GameState) -> Option<Offer> {
         id,
         name: EVENTS[((id - 1) % EVENTS.len() as u64) as usize],
         left: DURATION - now % PERIOD,
-        bonus: (income * BONUS_SECONDS as f64).min(f64::MAX),
+        bonus: (income * bonus_secs(s) as f64).min(f64::MAX),
     })
 }
 

@@ -1,4 +1,5 @@
 //! UiPlugin: spawns the whole screen once, then sync systems update it in place.
+mod badges;
 mod contracts;
 mod demand;
 pub mod hud;
@@ -12,6 +13,7 @@ mod prestige;
 mod research;
 pub mod settings;
 pub mod side_panel;
+mod tenders;
 pub mod theme;
 pub mod tier_card;
 pub mod touch_scroll;
@@ -35,7 +37,7 @@ pub struct UiPlugin;
 
 impl Plugin for UiPlugin {
     fn build(&self, app: &mut App) {
-        // `PT_TAB=grid|upgrades|crew|stats|sync` picks the first visible page (QA hook).
+        // `PT_TAB=grid|upgrades|crew|market|stats|sync` picks the first visible page (QA hook).
         let first_tab = std::env::var("PT_TAB")
             .ok()
             .and_then(|v| side_panel::Tab::from_env(&v));
@@ -90,7 +92,14 @@ impl Plugin for UiPlugin {
                         side_panel::sync_operators,
                         side_panel::sync_stats,
                         contracts::sync,
-                        (research::sync, markets::sync, prestige::sync, demand::sync),
+                        (
+                            research::sync,
+                            markets::sync,
+                            tenders::sync,
+                            prestige::sync,
+                            demand::sync,
+                            badges::sync,
+                        ),
                         offline::roll_up,
                         responsive,
                     ),
@@ -474,6 +483,30 @@ mod tests {
     }
 
     #[test]
+    fn tender_button_delivers_one_order_per_draw() {
+        use crate::economy::contracts::CAMPAIGN;
+        let mut app = app();
+        app.insert_resource(crate::economy::WallClock::manual(0.));
+        let button = find::<tenders::Deliver>(&mut app, |_| true);
+        let s = &mut app.world_mut().resource_mut::<Game>().0;
+        s.contracts = CAMPAIGN.len();
+        s.orbital_stage = 1;
+        s.play_secs = 1e4;
+        for r in &mut s.regions {
+            r.connected = true;
+        }
+        app.update();
+        // Grid banner and Market page both offer it. Only one tap may count.
+        let banner = find::<demand::Action>(&mut app, |a| *a == demand::Action::Tender(0));
+        app.world_mut().trigger(Activate { entity: button });
+        app.world_mut().trigger(Activate { entity: button });
+        app.world_mut().trigger(Activate { entity: banner });
+        app.update();
+        assert_eq!(app.world().resource::<Game>().0.tenders, 1);
+        assert_eq!(app.world().get::<tenders::Deliver>(button).unwrap().0, 1);
+    }
+
+    #[test]
     fn paid_contract_funds_one_research_choice() {
         let mut app = app();
         let claim = find::<contracts::Claim>(&mut app, |_| true);
@@ -577,7 +610,7 @@ mod tests {
             v.into_iter().map(|(_, e)| e).collect()
         };
         let before = ids(&mut app);
-        assert_eq!(before.len(), if crate::sync::ENABLED { 4 } else { 3 });
+        assert_eq!(before.len(), if crate::sync::ENABLED { 5 } else { 4 });
         let panel = find::<SidePanel>(&mut app, |_| true);
         let pages = find::<phone::PhonePages>(&mut app, |_| true);
         let parent = |app: &App, e: Entity| app.world().get::<ChildOf>(e).unwrap().parent();

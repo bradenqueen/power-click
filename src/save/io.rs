@@ -277,6 +277,7 @@ mod tests {
         assert_eq!((s.contracts, s.research, s.autosave_secs), (10, 63, 30));
         assert!(s.regions[0].connected);
         assert_eq!((s.cash, s.credits, s.orbital_stage), (42., 1950, 0));
+        assert_eq!(s.tenders, 0);
         assert_eq!(orbital::reserve(&s), 1850);
         assert_eq!(prestige::available(&s), 0);
         write_atomic_in(&d.0, &s).unwrap();

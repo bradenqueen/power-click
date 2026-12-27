@@ -14,6 +14,7 @@ use power_tycoon::{
 fn fresh_grid_to_carbon_credits() {
     let (report, log) = sim::run_campaign(sim::SimConfig::default());
     println!("{log:?}\n{}", report.table());
+    println!("dead zones {:?}", report.dead_zones);
     assert!(report.all_finite && report.income_monotonic);
     assert_eq!(log.jobs.len(), CAMPAIGN.len());
     assert_eq!(log.technologies.len(), TECH.len());

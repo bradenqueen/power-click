@@ -35,6 +35,13 @@ pub struct ButtonState {
     applied: Option<(bool, bool, bool, bool)>,
 }
 
+impl ButtonState {
+    /// Recolour the button after its [`ButtonStyle`] changed.
+    pub fn restyle(&mut self) {
+        self.applied = None;
+    }
+}
+
 impl Default for ButtonState {
     fn default() -> Self {
         Self {

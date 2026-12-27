@@ -337,6 +337,7 @@ pub enum IconKind {
     Grid,
     Upgrades,
     Crew,
+    Market,
     Stats,
     Cloud,
 }
@@ -383,6 +384,15 @@ pub fn spawn_icon(
                 piece(8.0, 2.5, 8.0, 8.0, 4.0, 0.0);
                 piece(4.0, 13.0, 16.0, 8.5, 6.0, 0.0);
             }
+            // Two opposing trade arrows.
+            IconKind::Market => {
+                piece(3.0, 6.0, 16.0, 3.0, 1.5, 0.0);
+                piece(13.5, 3.2, 8.5, 3.0, 1.5, 45.0);
+                piece(13.5, 8.8, 8.5, 3.0, 1.5, -45.0);
+                piece(5.0, 16.0, 16.0, 3.0, 1.5, 0.0);
+                piece(2.0, 13.2, 8.5, 3.0, 1.5, -45.0);
+                piece(2.0, 18.8, 8.5, 3.0, 1.5, 45.0);
+            }
             IconKind::Stats => {
                 piece(3.0, 12.0, 5.0, 10.0, 1.5, 0.0);
                 piece(9.5, 6.0, 5.0, 16.0, 1.5, 0.0);
@@ -428,6 +438,7 @@ pub fn spawn_tab_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             (None, "Grid", IconKind::Grid),
             (Some(Tab::Upgrades), "Upgrades", IconKind::Upgrades),
             (Some(Tab::Operators), "Crew", IconKind::Crew),
+            (Some(Tab::Market), "Market", IconKind::Market),
             (Some(Tab::Stats), "Stats", IconKind::Stats),
         ];
         if crate::sync::ENABLED {
@@ -455,6 +466,9 @@ pub fn spawn_tab_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             .with_children(|p| {
                 spawn_icon(p, icon, 24.0, TEXT_MID, Ink::Label);
                 p.spawn(ink(name, fonts.bold(FS_LABEL), Ink::Label));
+                if let Some(tab) = tab {
+                    super::badges::spawn(p, tab, 8.0, percent(26));
+                }
                 // Selected marker along the top edge.
                 p.spawn((
                     Node {

@@ -29,6 +29,7 @@ pub fn restart(s: &GameState) -> Option<GameState> {
         credits: entitlement(s.lifetime_earned),
         orbital_stage: s.orbital_stage,
         last_order: s.last_order,
+        tenders: s.tenders,
         autosave_secs: s.autosave_secs,
         records: Progress::from_game(s),
         contracts: s.contracts,

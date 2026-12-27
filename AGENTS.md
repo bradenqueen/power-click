@@ -9,7 +9,7 @@ Idle tycoon game in Rust 2024 + Bevy 0.20.1. One codebase for Windows, macOS, Li
 ## Layout
 | Path | What |
 |---|---|
-| `src/economy/` | Game rules. `math`, `model`, `format` and `data` must stay free of Bevy |
+| `src/economy/` | Game rules. Everything except `mod.rs` must stay free of Bevy |
 | `src/save/` | Atomic JSON save, offline earnings. `GameState` is the save file format |
 | `src/platform/` | Window, save paths, suspend/resume, safe areas, battery |
 | `src/ui/`, `src/fx/` | Screen and effects. `phone.rs` adapts the desktop entities in place |
@@ -36,7 +36,7 @@ Run under a display or `xvfb-run` (see `scripts/smoke.sh`) with these variables:
 | `PT_WINDOW` | `390x844` |
 | `PT_LAYOUT` | `phone` or `desktop` |
 | `PT_SAFE_AREA` | `48,34` (top, bottom) |
-| `PT_TAB` | `grid`, `upgrades`, `crew`, `stats` |
+| `PT_TAB` | `grid`, `upgrades`, `crew`, `market`, `stats` |
 | `PT_SAVE_DIR` | an empty temp folder, so a real save is never touched |
 | `PT_SCREENSHOT`, `PT_EXIT_AFTER` | output path, seconds |
 
@@ -46,12 +46,16 @@ Run under a display or `xvfb-run` (see `scripts/smoke.sh`) with these variables:
 - **Android activity destroyed:** `android_main` never returns, so `onDestroy` would hang. `MainActivity` kills the process instead, after the suspend save.
 - **Android BACK:** the native side swallows it, so it is handled in `dispatchKeyEvent`.
 - **iOS linking:** link `libpower_tycoon_mobile.a` by full path. `-lpower_tycoon_mobile` picks the dylib, which only works on the build machine.
+- **iOS UIScene:** apps built with the iOS 27 SDK (Xcode 27) are refused at launch without a scene manifest, and winit 0.30 has no scene support. `mobile/ios/PowerTycoon/main.m` attaches the window itself. Keep it until Bevy ships a winit that fixes rust-windowing/winit#4224. CI uses the `xcode-27` runner so that this is tested.
 - **Versions that must match:** `games-activity` in Gradle with the `android-activity` crate in `Cargo.lock`.
 - **Bevy 0.20 APIs** differ from older versions. Check the crate source or `docs/bevy-0.20-reference.rs`, not memory.
 
 ## Installing on a phone
 - **iPhone:** the Mobile workflow uploads `power-tycoon-ios-unsigned-ipa`. The user sideloads it with **atvloadly**, which signs it with their Apple ID. Keep the IPA unsigned and the bundle ID (`com.powertycoon.game`) stable, so updates keep the save.
 - **Android:** `power-tycoon-android-debug-apk` from the same run.
+
+## Balance
+`tests/campaign.rs` and `tests/replay.rs` play whole games with the same functions as the UI and hold the pacing targets. When a new bonus breaks them, change the bonus, not the target. Backlog and status: `docs/OVERNIGHT_BACKLOG.md`.
 
 ## Rules
 - Never change the save format in a way that breaks old saves. Add fields with serde defaults, and raise `SAVE_VERSION` only with a migration.

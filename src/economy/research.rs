@@ -9,7 +9,12 @@ pub struct Tech {
     pub parents: &'static [usize],
 }
 
-pub const TECH: [Tech; 6] = [
+/// Late technologies change a rule instead of a multiplier.
+pub const LONG_WATCH: usize = 6;
+pub const FAST_LOADING: usize = 7;
+pub const DEMAND_DESK: usize = 8;
+
+pub const TECH: [Tech; 9] = [
     Tech {
         name: "Field kits",
         effect: "+5% manual profit",
@@ -46,6 +51,24 @@ pub const TECH: [Tech; 6] = [
         cost: 2,
         parents: &[4],
     },
+    Tech {
+        name: "Long watch",
+        effect: "Earn 12h while away",
+        cost: 1,
+        parents: &[5],
+    },
+    Tech {
+        name: "Fast loading",
+        effect: "Export lot every 24s",
+        cost: 2,
+        parents: &[5],
+    },
+    Tech {
+        name: "Demand desk",
+        effect: "Demand events pay ×2",
+        cost: 2,
+        parents: &[5],
+    },
 ];
 
 pub fn learned(s: &GameState, id: usize) -> bool {
@@ -59,7 +82,7 @@ pub fn points(s: &GameState) -> usize {
         .filter(|(i, _)| learned(s, *i))
         .map(|(_, t)| t.cost)
         .sum();
-    s.contracts.saturating_sub(spent)
+    (s.contracts + (s.tenders / super::tenders::PER_POINT) as usize).saturating_sub(spent)
 }
 
 pub fn can_learn(s: &GameState, id: usize) -> bool {

@@ -7,6 +7,7 @@ use crate::{
         contracts::{self, CAMPAIGN},
         demand,
         format::fmt_money,
+        tenders,
     },
     state::AppState,
 };
@@ -17,6 +18,7 @@ use bevy::ui_widgets::{Activate, observe};
 pub enum Action {
     Order(u64),
     Job(usize),
+    Tender(u32),
     None,
 }
 
@@ -65,6 +67,9 @@ pub fn spawn(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                         Ok(Action::Job(i)) => {
                             contracts::claim(&mut game.0, *i);
                         }
+                        Ok(Action::Tender(id)) => {
+                            tenders::deliver(&mut game.0, *id);
+                        }
                         _ => {}
                     }
                 },
@@ -86,7 +91,7 @@ pub fn sync(
         (
             Action::Order(o.id),
             format!("{}   {}s left", o.name, o.left),
-            format!("{}s bonus   +{}", demand::BONUS_SECONDS, fmt_money(o.bonus)),
+            format!("{}s bonus   +{}", demand::bonus_secs(s), fmt_money(o.bonus)),
             "ACCEPT".into(),
         )
     } else if let Some(job) = CAMPAIGN.get(s.contracts) {
@@ -100,6 +105,27 @@ pub fn sync(
             action,
             format!("CONTRACT   +{}   +1 RP", fmt_money(job.reward)),
             job.task.into(),
+            button,
+        )
+    } else if crate::economy::orbital::ready(s) {
+        // Building spends every stored lot, so it comes before the next tender.
+        (
+            Action::None,
+            "ORBITAL SOLAR   /   STATS".into(),
+            "Ready to build".into(),
+            "READY".into(),
+        )
+    } else if tenders::open(s) && !tenders::needs_storage(s) {
+        let size = tenders::size(s.tenders);
+        let (action, button) = if tenders::ready(s) {
+            (Action::Tender(s.tenders), "DELIVER".into())
+        } else {
+            (Action::None, format!("{} / {size}", tenders::stocked(s)))
+        };
+        (
+            action,
+            format!("EXPORT TENDER   +{}", fmt_money(tenders::reward(s))),
+            format!("{size} lots from each region"),
             button,
         )
     } else if let Some(stage) = crate::economy::orbital::STAGES.get(s.orbital_stage) {

@@ -58,15 +58,19 @@ sudo apt-get install -y pkg-config libudev-dev libwayland-dev libxkbcommon-dev l
 - Hire an operator to run a tier's cycles automatically.
 - Owning 25, 50, 100, 200, 300 and 400 units of a tier doubles its speed each time.
 - Upgrades triple revenue.
-- When you close the game, automated tiers keep earning for up to 8 hours.
+- When you close the game, automated tiers keep earning for up to 8 hours (12 with the Long watch technology).
 
 Complete ten **Contracts** in Stats, from powering a school to connecting the whole grid. Tap CLAIM when the displayed goal is met. Each job pays once. The grid report also shows which tier to expand next and how much it will cost.
 
-Every paid contract also grants **1 research point (RP)**. Scroll down in Upgrades to learn technologies. Choose Field kits for manual play or Smart relays for automation. The two branches converge at Superconductors and Unified dispatch. All ten contracts fund the whole tree. Research bonuses add together before multiplying achievement and upgrade bonuses.
+Every paid contract also grants **1 research point (RP)**. Scroll down in Upgrades to learn technologies. Choose Field kits for manual play or Smart relays for automation. The two branches converge at Superconductors and Unified dispatch. The ten contracts fund the first six technologies. Every fifth export tender adds another point for the last three: **Long watch** (earn for 12 hours away), **Fast loading** (a lot every 24 seconds) and **Demand desk** (demand events pay double). Research bonuses add together before multiplying achievement and upgrade bonuses.
 
-In **Operators** (Crew on phones), scroll down to connect three regions. Each adds +1% to all profits, even offline. A connected region stores one export lot every 30 seconds of active play, up to four initially. The market cycles through 100%, 75%, 125% and 160% every four minutes. The forecast shows when the next quote arrives. Sell all stored lots in a region or hold them for a higher price.
+Open **Market** to connect three regions. Each adds +1% to all profits, even offline. A connected region stores one export lot every 30 seconds of active play, up to four initially. The market cycles through 100%, 75%, 125% and 160% every four minutes. The forecast shows when the next quote arrives. Sell all stored lots in a region or hold them for a higher price.
 
 In **Stats**, review a new grid to earn Carbon Credits. The lifetime total is floor(150 × √(lifetime earnings / 10¹⁵)). Only new credits can be claimed. The first 100 each add +2% global profit. The rest go into your Orbital Solar reserve. This limit also applies to existing saves, which retain every earned credit. A confirmed reset clears cash, tiers, crew, upgrades, connections and lots. It keeps lifetime earnings, play time, best achievement progress, contracts, research, credits and completed Orbital Solar stages.
+
+**Export tenders** open in Market once all ten contracts are paid and all three regions are connected. Each takes the same number of lots from every region, pays 200% of par and adds +0.5% to all profits for good (up to +30%, after 60 tenders). Orders grow from 4 lots to 6, 8 and 10 after 10, 25 and 45 tenders, so later ones need Orbital Solar storage. Your first ten tenders also raise lot prices until they follow your income. Tenders delivered survive prestige.
+
+A yellow dot on a tab means something there can be bought, claimed or sold.
 
 **Orbital Solar** replaces the contract card in Stats once all ten jobs are paid. On each grid, buy every upgrade, own at least 100 of each tier, connect all three regions and let their stores fill. BUILD spends the listed cash and reserve credits plus all stored lots. Each completed stage permanently adds two storage slots to every region. Selling exports delays construction. Reserve credits come from confirmed prestige resets, and spending them never makes them claimable again.
 

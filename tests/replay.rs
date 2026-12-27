@@ -27,11 +27,12 @@ fn three_grids_fund_the_network_without_instant_replays() {
             s = report.final_state;
             let fusion = report.unlock_secs.last().unwrap().unwrap();
             println!(
-                "grid={grid} reaction={reaction_secs} away={away} fusion={fusion:.1}s launches={:?} credits={} stage={} capacity={}",
+                "grid={grid} reaction={reaction_secs} away={away} fusion={fusion:.1}s launches={:?} credits={} stage={} capacity={} tenders={}",
                 log.launches,
                 s.credits,
                 s.orbital_stage,
-                markets::capacity(&s)
+                markets::capacity(&s),
+                s.tenders
             );
             assert!(report.all_finite && report.income_monotonic);
             if grid == 1 {
@@ -39,7 +40,8 @@ fn three_grids_fund_the_network_without_instant_replays() {
             } else {
                 // A veteran should reach Fusion sooner, but not in seconds.
                 assert!((480.0..1800.).contains(&fusion));
-                assert!(log.jobs.is_empty() && log.technologies.is_empty());
+                // Jobs never pay twice. Tenders can still fund the late technologies.
+                assert!(log.jobs.is_empty() && log.technologies.len() <= 3);
             }
             assert_eq!(s.contracts, CAMPAIGN.len());
             assert_eq!(s.orbital_stage, grid);
@@ -54,6 +56,7 @@ fn three_grids_fund_the_network_without_instant_replays() {
             assert_eq!(reloaded.cash, 0.);
             assert_eq!(reloaded.orbital_stage, grid);
             assert_eq!(reloaded.research, s.research);
+            assert_eq!(reloaded.tenders, s.tenders);
             assert_eq!(Progress::from_game(&reloaded), Progress::from_game(&s));
             assert_eq!(prestige::available(&reloaded), 0);
             assert_eq!(orbital::reserve(&reloaded), orbital::reserve(&fresh));
