@@ -145,8 +145,9 @@ jobs:
             logcat.txt
           if-no-files-found: warn
 
+  # Unsigned device build for sideloading: the sideloading tool signs it with the user's Apple ID.
   ios-device:
-    name: iOS (device compile check)
+    name: iOS (device IPA, unsigned)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -157,10 +158,61 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
+          key: release
           cache-on-failure: true
 
-      - name: Build Rust staticlib (device, compile check)
-        run: cargo build -p power_tycoon_mobile --target aarch64-apple-ios --locked
+      - name: Build Rust staticlib (device, release)
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        run: cargo build -p power_tycoon_mobile --target aarch64-apple-ios --release --locked
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec mobile/ios/project.yml
+
+      - name: xcodebuild (device, no signing)
+        working-directory: mobile/ios
+        run: >
+          xcodebuild
+          -project PowerTycoon.xcodeproj
+          -scheme PowerTycoon
+          -configuration Release
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          build
+
+      - name: Package and check the IPA
+        run: |
+          set -eu
+          APP=mobile/ios/build/Build/Products/Release-iphoneos/PowerTycoon.app
+          BIN="$APP/PowerTycoon"
+          file "$BIN"
+          lipo -archs "$BIN" | grep -qx arm64
+          # Platform 2 = iOS device (7 = simulator).
+          vtool -show-build "$BIN"
+          vtool -show-build "$BIN" | grep -Eq 'platform (IOS|2)$'
+          if otool -L "$BIN" | grep -q power_tycoon; then
+            echo "::error::PowerTycoon links the Rust dylib dynamically"; exit 1
+          fi
+          SIZE=$(stat -f%z "$BIN")
+          echo "executable size: $SIZE bytes"
+          if [ "$SIZE" -lt 5000000 ]; then
+            echo "::error::executable is only $SIZE bytes; the Rust staticlib was not linked in"; exit 1
+          fi
+          plutil -p "$APP/Info.plist"
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry PowerTycoon.ipa Payload
+          ls -l PowerTycoon.ipa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: power-tycoon-ios-unsigned-ipa
+          path: PowerTycoon.ipa
+          if-no-files-found: error
 
   ios:
     name: iOS (simulator build)
