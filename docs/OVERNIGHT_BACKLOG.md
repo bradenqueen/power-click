@@ -1,6 +1,6 @@
 # Power Tycoon development backlog
 
-Branch `dot/development`, from `c5a487a`. Preserve old saves and keep gameplay local. No signing, deployment, releases or sync changes.
+Work lands on `main`. Preserve old saves and keep gameplay local. No signing, deployment, releases or sync changes.
 
 ## Newly approved expansions, in implementation order
 
