@@ -83,6 +83,7 @@ elif [ -n "$PID1" ] && [ "$PID2" != "$PID1" ]; then
   fail "phase b: pid changed ($PID1 -> $PID2); the app was killed in the background"
 fi
 capture b "$T1"
+grep -q "suspending, saving" "$PHASE_LOG" || fail "phase b: 'suspending, saving' not logged (no save on suspend)"
 RES=$(grep "resumed after " "$PHASE_LOG" | tail -1)
 if [ -z "$RES" ]; then
   fail "phase b: 'resumed after' not logged"

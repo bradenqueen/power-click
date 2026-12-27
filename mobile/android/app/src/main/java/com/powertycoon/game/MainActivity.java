@@ -2,6 +2,7 @@ package com.powertycoon.game;
 
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
+import android.view.KeyEvent;
 
 import com.google.androidgamesdk.GameActivity;
 
@@ -23,11 +24,16 @@ public class MainActivity extends GameActivity {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public void onBackPressed() {
-        // On Android 11 and older the default finishes the activity (and thus the game).
-        // Keep the game alive in the background instead, like newer Android does.
-        moveTaskToBack(true);
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        // GameActivity passes keys to the native side, which swallows BACK (onBackPressed is
+        // never called). Handle it here: put the game in the background, keep it alive.
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                moveTaskToBack(true);
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override
