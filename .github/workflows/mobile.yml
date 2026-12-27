@@ -229,6 +229,9 @@ jobs:
           cache-on-failure: true
 
       - name: Build Rust staticlib (simulator)
+        # Same value Xcode passes in build_rust.sh, so its pre-build step reuses this build.
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "16.0"
         run: cargo build -p power_tycoon_mobile --target aarch64-apple-ios-sim --locked
 
       - name: Generate Xcode project
