@@ -14,7 +14,7 @@ Idle tycoon game in Rust 2024 + Bevy 0.20.1. One codebase for Windows, macOS, Li
 | `src/platform/` | Window, save paths, suspend/resume, safe areas, battery |
 | `src/ui/`, `src/fx/` | Screen and effects. `phone.rs` adapts the desktop entities in place |
 | `mobile/` | Rust wrapper crate, `android/` (Gradle), `ios/` (XcodeGen) |
-| `.github/workflows/` | `mobile.yml` (APK, IPA, lifecycle tests), `release.yml` (desktop) |
+| `.github/workflows/` | `mobile.yml` (APK, IPA, lifecycle tests), `release.yml` (desktop + IPA), `ios-ipa.yml` (IPA build shared by both) |
 
 ## Checks before committing
 ```bash
@@ -51,7 +51,7 @@ Run under a display or `xvfb-run` (see `scripts/smoke.sh`) with these variables:
 - **Bevy 0.20 APIs** differ from older versions. Check the crate source or `docs/bevy-0.20-reference.rs`, not memory.
 
 ## Installing on a phone
-- **iPhone:** the Mobile workflow uploads `power-tycoon-ios-unsigned-ipa`. The user sideloads it with **atvloadly**, which signs it with their Apple ID. Keep the IPA unsigned and the bundle ID (`com.powertycoon.game`) stable, so updates keep the save.
+- **iPhone:** the Mobile workflow uploads `power-tycoon-ios-unsigned-ipa`. The user sideloads it with **atvloadly**, which signs it with their Apple ID. Releases attach the same build as `power-tycoon-ios.ipa`, which atvloadly's GitHub source finds by its `.ipa` extension (keep the name stable, or its automatic updates stop matching). Keep the IPA unsigned and the bundle ID (`com.powertycoon.game`) stable, so updates keep the save.
 - **Android:** `power-tycoon-android-debug-apk` from the same run.
 
 ## Balance
@@ -60,4 +60,4 @@ Run under a display or `xvfb-run` (see `scripts/smoke.sh`) with these variables:
 ## Rules
 - Never change the save format in a way that breaks old saves. Add fields with serde defaults, and raise `SAVE_VERSION` only with a migration.
 - Never commit signing keys, Apple IDs or tokens.
-- Desktop releases are started by the user (**Actions → Release → Run workflow**).
+- Releases are started by the user (**Actions → Release → Run workflow**).

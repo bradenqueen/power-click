@@ -1,4 +1,4 @@
-# Builds Power Tycoon for Windows, macOS and Linux.
+# Builds Power Tycoon for Windows, macOS, Linux and iPhone (unsigned IPA for sideloading).
 # Publish a release either way:
 #   - push a tag like v0.1.0, or
 #   - Actions tab > Release > Run workflow, and enter a version (the tag is created for you).
@@ -97,10 +97,16 @@ jobs:
           path: power-tycoon-${{ matrix.name }}.*
           if-no-files-found: error
 
+  ios:
+    name: Build (ios)
+    uses: ./.github/workflows/ios-ipa.yml
+    with:
+      version: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+
   release:
     name: Publish release
     if: github.ref_type == 'tag' || inputs.version != ''
-    needs: build
+    needs: [build, ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
@@ -120,3 +126,4 @@ jobs:
             - **Windows:** `power-tycoon-windows.zip`. Unzip and run `Power Tycoon.exe`. If SmartScreen warns, click **More info**, then **Run anyway**.
             - **macOS (Apple Silicon):** `power-tycoon-macos.zip`. Unzip, then right-click `Power Tycoon.app` and choose **Open** the first time.
             - **Linux:** `power-tycoon-linux.tar.gz`. Extract and run `./power_tycoon` (needs `libxkbcommon-x11-0`).
+            - **iPhone and iPad (iOS 16+):** `power-tycoon-ios.ipa`. Unsigned, so install it with a tool that signs it with your Apple ID, such as atvloadly.

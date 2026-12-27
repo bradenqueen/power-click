@@ -6,17 +6,17 @@ An idle tycoon game about electricity. You start with a single rooftop solar pan
 
 ## Download
 
-Ready-to-run builds for Windows, macOS (Apple Silicon) and Linux are on the [Releases page](https://github.com/bradenqueen/power-click/releases). The builds aren't code-signed, so the first launch shows a warning:
+Ready-to-run builds for Windows, macOS (Apple Silicon) and Linux, plus an unsigned iPhone app, are on the [Releases page](https://github.com/bradenqueen/power-click/releases). The builds aren't code-signed, so the first launch shows a warning:
 - **Windows:** click **More info**, then **Run anyway**.
 - **macOS:** right-click the app and choose **Open**.
 
-To publish a new release, open **Actions → Release → Run workflow** on GitHub and enter a version such as `v0.2.0`, or push a version tag from the command line. GitHub Actions builds all three platforms and attaches them to the release.
+To publish a new release, open **Actions → Release → Run workflow** on GitHub and enter a version such as `v0.2.0`, or push a version tag from the command line. Pick the `main` branch in the same menu. GitHub Actions builds every platform and attaches them to the release.
 
 ```bash
-git tag v0.1.0
+git tag v0.2.0
 ```
 ```bash
-git push origin v0.1.0
+git push origin v0.2.0
 ```
 
 ## Mobile (in testing)
@@ -31,8 +31,8 @@ Android and iOS builds are made by the **Mobile** workflow on GitHub. They aren'
 Test builds may be signed with a different key each time. If an update won't install over the old one, uninstall it first, which **deletes that phone's save**.
 
 **iPhone and iPad (iOS 16 or newer):**
-1. From the same workflow run, download `power-tycoon-ios-unsigned-ipa` and unzip it to get `PowerTycoon.ipa`.
-2. Install it with a sideloading tool that signs apps with your Apple ID, such as atvloadly (v0.8.3 or newer for iPhone), Sideloadly, AltStore or SideStore. The IPA is unsigned, so it can't be installed directly.
+1. Download `power-tycoon-ios.ipa` from the [Releases page](https://github.com/bradenqueen/power-click/releases) (v0.2.0 or newer). For a test build, download `power-tycoon-ios-unsigned-ipa` from a **Mobile** run and unzip it.
+2. Install it with a sideloading tool that signs apps with your Apple ID, such as atvloadly (v0.8.3 or newer for iPhone), Sideloadly, AltStore or SideStore. The IPA is unsigned, so it can't be installed directly. In atvloadly you can also choose **Source → GitHub** and enter `https://github.com/bradenqueen/power-click`, which fetches it from the newest release and can install updates.
 3. On the phone, turn on **Settings → Privacy & Security → Developer Mode**, and trust your Apple ID under **Settings → General → VPN & Device Management**.
 
 With a free Apple ID the app stops opening after 7 days until the tool refreshes it. Refresh or update it without deleting it, because deleting the app deletes the save.

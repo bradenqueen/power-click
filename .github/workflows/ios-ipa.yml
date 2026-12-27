@@ -1,0 +1,107 @@
+# Builds the unsigned iPhone/iPad app for sideloading: atvloadly and similar tools sign it with
+# the user's own Apple ID. Called by mobile.yml (every push) and release.yml (releases).
+name: iOS IPA
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version shown in the app, e.g. v0.2.0 (empty: the one in project.yml)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build
+    # Xcode 27 like current Macs: its SDK enforces the UIScene life cycle at launch.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use the newest stable Xcode 27
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.3.app || sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release
+          cache-on-failure: true
+
+      - name: Build Rust staticlib (device, release)
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        run: cargo build -p power_tycoon_mobile --target aarch64-apple-ios --release --locked
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec mobile/ios/project.yml
+
+      - name: Pick the app version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          # v0.2.0-beta -> 0.2.0. Empty keeps the version from project.yml.
+          NUMBER=$(printf '%s' "$VERSION" | sed -nE 's/^v?([0-9]+(\.[0-9]+){0,2}).*$/\1/p')
+          if [ -n "$NUMBER" ]; then echo "MARKETING_VERSION=$NUMBER" >> "$GITHUB_ENV"; fi
+
+      - name: xcodebuild (device, no signing)
+        working-directory: mobile/ios
+        run: >
+          xcodebuild
+          ${MARKETING_VERSION:+MARKETING_VERSION=$MARKETING_VERSION}
+          -project PowerTycoon.xcodeproj
+          -scheme PowerTycoon
+          -configuration Release
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          build
+
+      - name: Package and check the IPA
+        run: |
+          set -eu
+          APP=mobile/ios/build/Build/Products/Release-iphoneos/PowerTycoon.app
+          BIN="$APP/PowerTycoon"
+          file "$BIN"
+          lipo -archs "$BIN" | grep -qx arm64
+          # Platform 2 = iOS device (7 = simulator).
+          vtool -show-build "$BIN"
+          vtool -show-build "$BIN" | grep -Eq 'platform (IOS|2)$'
+          if otool -L "$BIN" | grep -q power_tycoon; then
+            echo "::error::PowerTycoon links the Rust dylib dynamically"; exit 1
+          fi
+          SIZE=$(stat -f%z "$BIN")
+          echo "executable size: $SIZE bytes"
+          if [ "$SIZE" -lt 5000000 ]; then
+            echo "::error::executable is only $SIZE bytes; the Rust staticlib was not linked in"; exit 1
+          fi
+          plutil -p "$APP/Info.plist"
+          plutil -extract UIApplicationSceneManifest json -o - "$APP/Info.plist"
+          plutil -extract CFBundleIcons json -o - "$APP/Info.plist"
+          SHORT=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Info.plist")
+          if [ "$SHORT" != "${MARKETING_VERSION:-$SHORT}" ]; then
+            echo "::error::app version is $SHORT, expected $MARKETING_VERSION"; exit 1
+          fi
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry power-tycoon-ios.ipa Payload
+          ls -l power-tycoon-ios.ipa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: power-tycoon-ios-unsigned-ipa
+          path: power-tycoon-ios.ipa
+          if-no-files-found: error
