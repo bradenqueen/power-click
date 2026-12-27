@@ -1,6 +1,6 @@
 # Power Tycoon development backlog
 
-Local branch `dot/progression` from `c5a487a657154bc4d657ad2bf0277d3035f35a10`. Preserve old saves and keep gameplay local. No native launch, signing, packaging, deployment or sync changes.
+Branch `dot/development`, from `c5a487a`. Preserve old saves and keep gameplay local. No signing, deployment, releases or sync changes.
 
 ## Newly approved expansions, in implementation order
 
@@ -24,9 +24,18 @@ These four ideas came from Braden after the original roadmap. Each slice include
 
 MOBILE_PLAN.md §12a keeps cloud sync and the server deferred. Prioritize playable, tested loops over completing every item in one night.
 
-## UI polish requested by Braden
+## UI polish
 
-- **Distinguish Hire from Buy** · Assigned to Braden’s separate UI worker. No styling changes on this branch. Give operator automation a distinct secondary treatment, explicit Hire label and clear hired state on both grid and crew pages. Keep quantity purchases primary. Check desktop and phone touch targets, affordable and locked states.
+- **Distinguish Hire from Buy** · Delivered in `691783d`. Hire is a violet pill with a crew icon, Buy a green block. Both keep 44 px touch targets.
+- **Market tab** · Delivered. Regions were below nine operators on the Crew page.
+- **Tab dots** · Delivered. A dot marks tabs where something can be bought, claimed or sold.
+- **Payout popups** · Delivered. They rise over the tier badge and no longer cover names, timers or prices.
+
+## iOS
+
+- **Launch refusal with Xcode 27** · Fixed in `1ee73c0`. The iOS 27 SDK requires the UIScene life cycle, which winit 0.30 lacks. No earlier commit on any branch handled this. `9e2c189` fixed a different launch failure (the Rust dylib was linked by a build-machine path) and is still in place.
+- **App icon** · Delivered in `1ee73c0`, drawn by `scripts/make_icon.py`. Android uses the same bolt.
+- Not yet confirmed on a real iPhone: launch, notch and home bar spacing, scrolling, saving when the app is swiped closed.
 
 ## Integrated progression
 
@@ -39,8 +48,19 @@ MOBILE_PLAN.md §12a keeps cloud sync and the server deferred. Prioritize playab
 - Before balancing, Fusion on grid three took 21.6 and 18.4 seconds respectively. With the first 100 credits applying to profit, repeat Fusion takes about 11 minutes. Earlier saves retain all earned credits. Credits above 100 now fund Orbital Solar instead of increasing revenue.
 - The Launch complex, Collector array and Orbital relay require a mature grid, cash and full regional stores. Each raises capacity permanently by two lots per region. The two later projects spend reserve credits without rolling back lifetime entitlement.
 
-## Recommended next work
+## Late game
 
-1. Evaluate a repeatable late-game export order that rewards using the larger stores after the Orbital relay. Test when holding for the order beats selling at the peak quote.
-2. Exercise early prestige and mixed manual play with shorter sessions. Measure player guidance when an orbital build still needs regions or upgrades.
-3. Continue saved notation preferences, coordinating shared UI work separately.
+- **Export tenders** · Delivered. Holding lots for a tender (200% of par) beats selling at the 160% peak, and order sizes of 4, 6, 8 and 10 lots need the Orbital Solar stages. The simulated player delivers 14 tenders on the first grid and about 40 by the third.
+- **Late research** · Delivered. Long watch, Fast loading and Demand desk use points from every fifth tender.
+- **Lot prices** · Fixed. A Capital corridor lot stayed at $15B while income reached hundreds of trillions per second. Prices now follow income in ten steps, one per tender. Indexing them from the start brought the last upgrade forward from 63 to 56 minutes and broke the pacing target.
+- Current pacing: Fusion at 31:48, last upgrade at 60:16, repeat Fusion after 9 to 10 minutes.
+
+## Next, in priority order
+
+1. **Confirm the IPA on a real iPhone**, using the list under iOS.
+2. **Goal after the last upgrade.** Simulated income is nearly flat from minute 60 to 150 of a grid. Add a second tier of upgrades or another production tier (Dyson Swarm). A tenth tier touches fixed arrays of 9 in `src/ui/tier_card.rs` and the achievement targets, so plan it as its own milestone.
+3. **Guided prestige.** The Stats dot suggests a first reset at 100 credits. Measure shorter sessions and earlier resets, and say what the next grid will feel like.
+4. **Settings page.** Number notation, UI scale and a confirmed full reset. Autosave moves there from Stats.
+5. **Sound and mute.** No audio exists yet.
+6. **Android back gesture** and tablets: check the Market tab on a large screen.
+7. Replace the UIScene shim once Bevy ships a winit with scene support.

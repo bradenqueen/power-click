@@ -997,6 +997,8 @@ The first build takes a few minutes, and incremental builds take seconds. The sa
 
 ## 15. Optional post-MVP features (by value per effort)
 
+> **Status (2026-12-27):** items 2 (prestige), 3 (demand events), 5 (achievements), 6 (NEXT buying) and the autosave part of 4 are in the game, along with contracts, research, regions, markets, Orbital Solar and export tenders. Current status and priorities: `docs/OVERNIGHT_BACKLOG.md`.
+
 1. **Audio:** CC0 sound effects (Kenney UI/Interface packs) for buy, cycle tick, milestone and unlock. Enable the bevy `audio` feature; this needs `libasound2-dev`. Add a mute toggle.
 2. **Prestige: "Carbon Credits."** Credits $= \lfloor 150\sqrt{\text{lifetime}/10^{15}}\rfloor$, each worth +2% global revenue. Resetting clears tiers, cash, operators and upgrades. `lifetime_earned` is already tracked.
 3. **Demand events:** "Heatwave: Cooling demand ×2 for 30 s" banners with a click-to-claim bonus.
