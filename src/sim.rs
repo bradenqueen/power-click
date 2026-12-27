@@ -458,6 +458,79 @@ fn state_is_finite(s: &GameState) -> bool {
 
 /// Run the greedy bot for `cfg.duration_secs` of simulated time.
 pub fn run(cfg: SimConfig) -> SimReport {
+    run_with(cfg, |_, _, _| {})
+}
+
+/// Exercise the optional progression systems alongside the base purchase bot.
+/// Check optional goals each second, holding exports for premium prices.
+pub fn run_campaign(cfg: SimConfig) -> (SimReport, CampaignReport) {
+    use crate::economy::{contracts, demand, markets, prestige, research};
+    let mut log = CampaignReport::default();
+    let mut next = 1.;
+    let report = run_with(cfg, |s, now, rec| {
+        if now < next {
+            return;
+        }
+        next = now + 1.;
+        // A pure payback strategy skips late operators and cheap early-tier
+        // upgrades. A completionist buys them for the crew and research goals.
+        if let Some(i) = (0..TIER_COUNT).find(|&i| {
+            s.tiers[i].owned > 0 && !s.tiers[i].automated && s.cash >= 2. * TIERS[i].operator_cost
+        }) {
+            execute(s, Action::Hire(i), now, rec);
+        }
+        if let Some(i) =
+            (0..UPGRADE_COUNT).find(|&i| !s.upgrades[i] && s.cash >= 2. * UPGRADES[i].cost)
+        {
+            execute(s, Action::Upgrade(i), now, rec);
+        }
+        let job = s.contracts;
+        if contracts::claim(s, job) {
+            log.jobs.push(now);
+        }
+        for i in 0..research::TECH.len() {
+            if research::learn(s, i) {
+                log.technologies.push(now);
+                break;
+            }
+        }
+        for i in 0..markets::REGIONS.len() {
+            // Leave money available for the bot's next construction project.
+            if s.cash >= 2. * markets::REGIONS[i].price && markets::connect(s, i) {
+                log.regions.push(now);
+            }
+            let price = markets::quote(s.play_secs).0;
+            if price >= 125 && markets::sell(s, i, price) {
+                log.sales += 1;
+            }
+        }
+        if let Some(o) = demand::offer(s)
+            && demand::accept(s, o.id)
+        {
+            log.orders += 1;
+        }
+        if log.first_credit.is_none() && prestige::available(s) > 0 {
+            log.first_credit = Some(now);
+        }
+    });
+    (report, log)
+}
+
+#[derive(Default, Debug)]
+pub struct CampaignReport {
+    /// Elapsed active seconds for each completed job.
+    pub jobs: Vec<f64>,
+    pub technologies: Vec<f64>,
+    pub regions: Vec<f64>,
+    pub first_credit: Option<f64>,
+    pub orders: u32,
+    pub sales: u32,
+}
+
+fn run_with(
+    cfg: SimConfig,
+    mut optional: impl FnMut(&mut GameState, f64, &mut Recorder),
+) -> SimReport {
     let step = if cfg.step > 0.0 { cfg.step } else { 0.1 };
     let reaction = cfg.reaction_secs.max(0.0);
     let steps = (cfg.duration_secs / step).round().max(0.0) as u64;
@@ -508,6 +581,12 @@ pub fn run(cfg: SimConfig) -> SimReport {
         }
         if n == steps {
             break;
+        }
+
+        let before = effective_income(&s, reaction);
+        optional(&mut s, now, &mut rec);
+        if effective_income(&s, reaction) > before * (1. + DEAD_ZONE_GAIN) {
+            rec.note_progress(now);
         }
 
         // Restart idle manual tiers after the reaction delay.

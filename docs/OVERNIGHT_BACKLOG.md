@@ -27,3 +27,8 @@ MOBILE_PLAN.md §12a keeps cloud sync and the server deferred. Prioritize playab
 ## UI polish requested by Braden
 
 - **Distinguish Hire from Buy** · Assigned to Braden’s separate UI worker. No styling changes on this branch. Give operator automation a distinct secondary treatment, explicit Hire label and clear hired state on both grid and crew pages. Keep quantity purchases primary. Check desktop and phone touch targets, affordable and locked states.
+
+## Integrated progression
+
+- Delivered an earned-cash campaign simulation in `tests/campaign.rs`. Run `cargo test --test campaign -- --nocapture` to inspect the 150-minute report. The initial completionist strategy reached Fusion in 19:56 and bought the last upgrade at 41:54. It completes every job, technology, region and achievement before testing prestige.
+- Next priority is to preserve PLAN §11.2 pacing when all optional bonuses are combined. Check Fusion at 30–90 minutes, tier gaps, pre-Fusion stalls and the first hour of play. Keep the base pacing gates intact.
