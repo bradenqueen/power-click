@@ -13,7 +13,15 @@ status=0
 fail() { echo "::error::$*"; status=1; }
 note() { echo "=== $*"; }
 
-UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))") || { echo "::error::no iPhone simulator available"; exit 1; }
+# Newest iOS runtime, first iPhone on it.
+UDID=$(xcrun simctl list devices available -j | python3 -c "
+import json, re, sys
+d = json.load(sys.stdin)['devices']
+found = [([int(n) for n in re.findall(r'\d+', k.split('.')[-1])], x['udid'])
+         for k, v in d.items() if '.iOS-' in k for x in v if x['name'].startswith('iPhone 1')]
+top = max(v for v, _ in found)
+print(next(u for v, u in found if v == top))") || { echo "::error::no iPhone simulator available"; exit 1; }
+xcrun simctl list devices | grep "$UDID"
 echo "Simulator: $UDID"
 
 # Pid of the app from launchd (empty if not running; the pid column is "-" when stopped).
@@ -67,6 +75,24 @@ sleep 20
 xcrun simctl io "$UDID" screenshot ios-sim.png
 if [ -z "$(app_pid)" ]; then fail "$PROC is not running 20 s after launch (crashed or exited)"; fi
 capture a "$T0"
+grep -q "window attached to scene" "$PHASE_LOG" || fail "phase a: the window was not attached to a UIScene (black screen)"
+grep "safe area: " "$PHASE_LOG" | tail -1
+# The game draws saturated colours; a black screen or a system screen on failure does not.
+sips -s format bmp ios-sim.png --out ios-sim.bmp > /dev/null
+python3 - ios-sim.bmp <<'PY' || fail "phase a: the screen looks blank (nothing drawn)"
+import struct, sys
+b = open(sys.argv[1], 'rb').read()
+start, (w, h), bpp = struct.unpack_from('<I', b, 10)[0], struct.unpack_from('<ii', b, 18), struct.unpack_from('<H', b, 28)[0]
+step, stride = bpp // 8, (w * bpp // 8 + 3) & ~3
+total = vivid = 0
+for y in range(0, abs(h), 8):
+    for x in range(0, w, 8):
+        p = b[start + y * stride + x * step:][:3]
+        total += 1
+        vivid += max(p) - min(p) > 90
+print(f'{w}x{abs(h)}, {100 * vivid / total:.1f}% vivid pixels')
+sys.exit(vivid / total < 0.01)
+PY
 grep -q "loaded save from" "$PHASE_LOG" || fail "phase a: 'loaded save from' not logged (seeded save not loaded)"
 
 # ---- b. background 70 s, resume -----------------------------------------------------------

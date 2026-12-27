@@ -2,7 +2,7 @@
 //!
 //! * Android: `AndroidApp::content_rect()` (physical px) against the window size, with a
 //!   constant fallback only when the `AndroidApp` or rect is unavailable.
-//! * iOS: constant fallback (top 48 / bottom 34). Follow-up: read `safeAreaInsets` via objc2.
+//! * iOS: `safeAreaInsets` pushed by `mobile/ios/PowerTycoon/main.m`, constant fallback until then.
 //! * Desktop: zero, or `PT_SAFE_AREA=top,bottom` for testing phone layouts.
 use bevy::{
     prelude::*,
@@ -45,7 +45,8 @@ fn update_safe_area(
     let changed = resized.read().count() + scaled.read().count() > 0;
     // Android delivers the content rect after the first frames and without a resize message,
     // so ask every frame there (a cheap read). Elsewhere recompute only on window changes.
-    if !cfg!(target_os = "android") && *done_first && !changed {
+    // iOS pushes its insets once the window is laid out, also without a message.
+    if !cfg!(any(target_os = "android", target_os = "ios")) && *done_first && !changed {
         return;
     }
     let Ok(window) = window.single() else {
@@ -54,6 +55,7 @@ fn update_safe_area(
     *done_first = true;
     let new = compute(window);
     if *area != new {
+        info!("safe area: {new:?}");
         *area = new;
     }
 }
@@ -92,12 +94,26 @@ fn fallback_android() -> SafeArea {
     }
 }
 
+/// Last insets from UIKit (top, bottom, left, right). `None` until the window is on screen.
+#[cfg(target_os = "ios")]
+static UIKIT_INSETS: std::sync::Mutex<Option<[f32; 4]>> = std::sync::Mutex::new(None);
+
+/// Called by `mobile/ios/PowerTycoon/main.m` with the window's `safeAreaInsets`.
+#[cfg(target_os = "ios")]
+#[unsafe(no_mangle)]
+pub extern "C" fn pt_set_safe_area(top: f32, bottom: f32, left: f32, right: f32) {
+    *UIKIT_INSETS.lock().unwrap_or_else(|e| e.into_inner()) = Some([top, bottom, left, right]);
+}
+
 #[cfg(target_os = "ios")]
 fn compute(_window: &Window) -> SafeArea {
+    let insets = *UIKIT_INSETS.lock().unwrap_or_else(|e| e.into_inner());
+    let [top, bottom, left, right] = insets.unwrap_or([FALLBACK_TOP, FALLBACK_BOTTOM, 0.0, 0.0]);
     SafeArea {
-        top: FALLBACK_TOP,
-        bottom: FALLBACK_BOTTOM,
-        ..default()
+        top,
+        bottom,
+        left,
+        right,
     }
 }
 

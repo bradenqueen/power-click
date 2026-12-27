@@ -148,9 +148,15 @@ jobs:
   # Unsigned device build for sideloading: the sideloading tool signs it with the user's Apple ID.
   ios-device:
     name: iOS (device IPA, unsigned)
-    runs-on: macos-latest
+    # Xcode 27 like current Macs: its SDK enforces the UIScene life cycle at launch.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
+
+      - name: Use the newest stable Xcode 27
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.3.app || sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -204,6 +210,8 @@ jobs:
             echo "::error::executable is only $SIZE bytes; the Rust staticlib was not linked in"; exit 1
           fi
           plutil -p "$APP/Info.plist"
+          plutil -extract UIApplicationSceneManifest json -o - "$APP/Info.plist"
+          plutil -extract CFBundleIcons json -o - "$APP/Info.plist"
           mkdir Payload && cp -R "$APP" Payload/
           zip -qry PowerTycoon.ipa Payload
           ls -l PowerTycoon.ipa
@@ -216,9 +224,15 @@ jobs:
 
   ios:
     name: iOS (simulator build)
-    runs-on: macos-latest
+    # Xcode 27 like current Macs: its SDK enforces the UIScene life cycle at launch.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
+
+      - name: Use the newest stable Xcode 27
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.3.app || sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
 
       - uses: dtolnay/rust-toolchain@stable
         with:
