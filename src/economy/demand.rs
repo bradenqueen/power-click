@@ -1,5 +1,5 @@
 //! A utility can accept one short-notice order per active-play window.
-//! Paying the extra 30 seconds upfront keeps idle production independent
+//! Paying the extra production upfront keeps idle production independent
 //! of frame rate and prevents away-time boosts leaking beyond the offer.
 use super::{
     math::{add_money, total_income},
@@ -7,6 +7,7 @@ use super::{
 };
 
 pub const PERIOD: u64 = 180;
+pub const BONUS_SECONDS: u64 = 9;
 const DURATION: u64 = 30;
 const EVENTS: [&str; 3] = ["Heatwave", "Night market", "Cold snap"];
 
@@ -31,7 +32,7 @@ pub fn offer(s: &GameState) -> Option<Offer> {
         id,
         name: EVENTS[((id - 1) % EVENTS.len() as u64) as usize],
         left: DURATION - now % PERIOD,
-        bonus: (income * DURATION as f64).min(f64::MAX),
+        bonus: (income * BONUS_SECONDS as f64).min(f64::MAX),
     })
 }
 
@@ -60,7 +61,7 @@ mod tests {
         s.tiers[0].automated = true;
         assert_eq!(offer(&s).unwrap().left, 30);
         assert!(accept(&mut s, 1));
-        assert_eq!(s.cash, 50.);
+        assert_eq!(s.cash, 15.);
         assert_eq!(s.lifetime_earned, s.cash);
         s = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
         assert!(!accept(&mut s, 1));

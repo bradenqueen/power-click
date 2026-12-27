@@ -61,7 +61,7 @@ mod tests {
         assert_eq!(fresh.contracts, 2);
         assert_eq!(fresh.research, 1);
         assert_eq!(Progress::from_game(&fresh).bonus_percent(), 1);
-        assert_eq!(revenue_per_cycle(&fresh, 0), 1.25 * 1.01 * 4.);
+        assert_eq!(revenue_per_cycle(&fresh, 0), 1.05 * 1.01 * 4.);
         assert!(restart(&fresh).is_none());
         fresh.lifetime_earned = 4e15;
         assert_eq!(available(&fresh), 150);

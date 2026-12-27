@@ -86,7 +86,7 @@ pub fn sync(
         (
             Action::Order(o.id),
             format!("{}   {}s left", o.name, o.left),
-            format!("30s bonus   +{}", fmt_money(o.bonus)),
+            format!("{}s bonus   +{}", demand::BONUS_SECONDS, fmt_money(o.bonus)),
             "ACCEPT".into(),
         )
     } else if let Some(job) = CAMPAIGN.get(s.contracts) {

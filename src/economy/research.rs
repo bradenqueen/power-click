@@ -12,37 +12,37 @@ pub struct Tech {
 pub const TECH: [Tech; 6] = [
     Tech {
         name: "Field kits",
-        effect: "+25% manual profit",
+        effect: "+5% manual profit",
         cost: 1,
         parents: &[],
     },
     Tech {
         name: "Smart relays",
-        effect: "+10% auto profit",
+        effect: "+2% auto profit",
         cost: 1,
         parents: &[],
     },
     Tech {
         name: "Local storage",
-        effect: "+20% tiers 1–3",
+        effect: "+4% tiers 1–3",
         cost: 2,
         parents: &[0],
     },
     Tech {
         name: "Load balancing",
-        effect: "+20% tiers 4–6",
+        effect: "+4% tiers 4–6",
         cost: 2,
         parents: &[1],
     },
     Tech {
         name: "Superconductors",
-        effect: "+20% tiers 7–9",
+        effect: "+4% tiers 7–9",
         cost: 2,
         parents: &[2, 3],
     },
     Tech {
         name: "Unified dispatch",
-        effect: "+15% all profits",
+        effect: "+3% all profits",
         cost: 2,
         parents: &[4],
     },
@@ -89,16 +89,16 @@ pub fn multiplier(s: &GameState, tier: usize) -> f64 {
     let mut bonus = 0;
     if s.tiers[tier].automated {
         if learned(s, 1) {
-            bonus += 10;
+            bonus += 2;
         }
     } else if learned(s, 0) {
-        bonus += 25;
+        bonus += 5;
     }
     if learned(s, 2 + tier / 3) {
-        bonus += 20;
+        bonus += 4;
     }
     if learned(s, 5) {
-        bonus += 15;
+        bonus += 3;
     }
     1. + bonus as f64 / 100.
 }
@@ -127,9 +127,9 @@ mod tests {
         assert_eq!(points(&s), 0);
         s.normalize();
         assert!(learned(&s, 5));
-        assert_eq!(revenue_per_cycle(&s, 0), 1.60);
+        assert_eq!(revenue_per_cycle(&s, 0), 1.12);
         s.tiers[0].automated = true;
-        assert_eq!(revenue_per_cycle(&s, 0), 1.45);
+        assert_eq!(revenue_per_cycle(&s, 0), 1.09);
     }
 
     #[test]

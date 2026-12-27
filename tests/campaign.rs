@@ -19,6 +19,21 @@ fn fresh_grid_to_carbon_credits() {
     assert_eq!(log.technologies.len(), TECH.len());
     assert_eq!(log.regions.len(), REGIONS.len());
     assert!(log.sales > 0 && log.orders > 0);
+    // Apply the same first-run pacing envelope as the base game (PLAN §11.2).
+    let fusion = report
+        .unlock_secs
+        .last()
+        .copied()
+        .flatten()
+        .expect("Fusion");
+    assert!((1800.0..=5400.0).contains(&fusion));
+    assert!(report.max_unlock_gap_secs().unwrap().1 <= 1200.);
+    assert!(
+        report
+            .dead_zones
+            .iter()
+            .all(|&(from, gap)| (from >= fusion || gap <= 300.) && (from >= 3600. || gap <= 420.))
+    );
     let s = report.final_state;
     let count = Progress::from_game(&s).bonus_percent();
     assert_eq!(count, AWARDS.len());

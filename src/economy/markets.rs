@@ -72,7 +72,7 @@ pub fn connect(s: &mut GameState, i: usize) -> bool {
 }
 
 pub fn multiplier(s: &GameState) -> f64 {
-    1. + s.regions.iter().filter(|r| r.connected).count() as f64 * 0.05
+    1. + s.regions.iter().filter(|r| r.connected).count() as f64 * 0.01
 }
 
 pub fn quote(play: f64) -> (u32, u32, u32) {
@@ -136,13 +136,13 @@ mod tests {
         s.cash = 2500.;
         assert!(connect(&mut s, 0));
         assert_eq!(s.cash, 0.);
-        assert_eq!(revenue_per_cycle(&s, 0), 1.05);
+        assert_eq!(revenue_per_cycle(&s, 0), 1.01);
         s.cash = 2500.;
         assert!(!connect(&mut s, 0));
         assert_eq!(s.cash, 2500.);
         assert!(!connect(&mut s, 99));
         let earned = apply_offline(&mut s, 60.);
-        assert_eq!(earned, 105.);
+        assert_eq!(earned, 101.);
         assert_eq!(stock(&s, 0), 0);
     }
 

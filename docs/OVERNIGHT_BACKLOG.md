@@ -31,4 +31,4 @@ MOBILE_PLAN.md §12a keeps cloud sync and the server deferred. Prioritize playab
 ## Integrated progression
 
 - Delivered an earned-cash campaign simulation in `tests/campaign.rs`. Run `cargo test --test campaign -- --nocapture` to inspect the 150-minute report. The initial completionist strategy reached Fusion in 19:56 and bought the last upgrade at 41:54. It completes every job, technology, region and achievement before testing prestige.
-- Next priority is to preserve PLAN §11.2 pacing when all optional bonuses are combined. Check Fusion at 30–90 minutes, tier gaps, pre-Fusion stalls and the first hour of play. Keep the base pacing gates intact.
+- Delivered PLAN §11.2 checks for optional play alongside the base pacing gates. After tuning, Fusion unlocks at 31:48, the final job pays at 42:37 and the last upgrade arrives at 62:49. Test alternate research paths and player reactions before making further balance changes.

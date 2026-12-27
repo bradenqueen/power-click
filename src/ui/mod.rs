@@ -439,7 +439,7 @@ mod tests {
         app.world_mut().trigger(Activate { entity: button });
         app.world_mut().trigger(Activate { entity: button });
         app.update();
-        assert_eq!(app.world().resource::<Game>().0.cash, 50.);
+        assert_eq!(app.world().resource::<Game>().0.cash, 15.);
         assert!(matches!(
             app.world().get::<demand::Action>(button),
             Some(demand::Action::None)
@@ -477,7 +477,7 @@ mod tests {
         app.update();
         let s = &app.world().resource::<Game>().0;
         assert_eq!(s.research, 1);
-        assert_eq!(math::revenue_per_cycle(s, 0), 6.25);
+        assert_eq!(math::revenue_per_cycle(s, 0), 5.25);
     }
 
     #[test]
