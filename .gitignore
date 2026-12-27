@@ -2,3 +2,4 @@ target/
 *.png
 /save*/
 !docs/*.png
+!mobile/ios/PowerTycoon/Assets.xcassets/**/*.png
