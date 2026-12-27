@@ -10,6 +10,9 @@ use io::LoadResult;
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// Shorter absences are paid without the "Welcome back" modal (s).
+pub const MODAL_MIN_SECS: f64 = 60.0;
+
 pub struct SavePlugin;
 
 impl Plugin for SavePlugin {
@@ -89,7 +92,7 @@ fn load_game(
     if report.secs > 0.0 {
         info!("offline for {:.0}s, earned {}", report.secs, report.earned);
     }
-    next.set(if report.earned > 0.0 {
+    next.set(if report.earned > 0.0 && report.secs >= MODAL_MIN_SECS {
         AppState::OfflineReport
     } else {
         AppState::Playing

@@ -19,6 +19,21 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
+## Mobile (in testing)
+
+Android and iOS builds are made by the **Mobile** workflow on GitHub. They aren't in the app stores yet, and each device keeps its own save (there is no cloud sync).
+
+**Android:**
+1. On GitHub, open **Actions → Mobile** and pick the latest successful run.
+2. Download `power-tycoon-android-debug-apk` and unzip it.
+3. Copy the APK to your phone and open it. Allow installs from unknown sources when asked.
+
+Test builds may be signed with a different key each time. If an update won't install over the old one, uninstall it first, which **deletes that phone's save**.
+
+**iOS:** only a simulator build exists so far. Running on an iPhone needs a Mac with Xcode and an Apple ID.
+
+See `MOBILE_PLAN.md` for the plan and current status.
+
 ## Build from source
 
 ```bash

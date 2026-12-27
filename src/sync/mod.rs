@@ -2,6 +2,10 @@
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
+/// Cloud sync is deferred (MOBILE_PLAN.md §12a). While `false`, no Sync UI is spawned and
+/// [`SyncPlugin`] isn't added. Flip to `true` when the client (N4) lands.
+pub const ENABLED: bool = false;
+
 /// Stored in `<save_dir>/sync.json`, never inside save.json.
 #[derive(Resource, Default, Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]

@@ -2,7 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No INTERNET permission: the app is local-only for now. Server sync will need it back:
+         <uses-permission android:name="android.permission.INTERNET" /> -->
 
     <application
         android:allowBackup="true"
@@ -15,7 +16,8 @@
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="fullUser"
-            android:configChanges="layoutDirection|locale|orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode">
+            android:launchMode="singleTask"
+            android:configChanges="layoutDirection|locale|orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode|fontScale">
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="power_tycoon_mobile" />

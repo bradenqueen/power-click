@@ -142,6 +142,11 @@ impl ScrollDrag {
         }
     }
 
+    /// Back to idle with no velocity (a new press, or a cancelled touch).
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
     /// Stop momentum on an axis (hit an edge).
     pub fn stop_axes(&mut self, edge: BVec2) {
         if edge.x {
@@ -168,9 +173,17 @@ fn has_scroll_ancestor(
     areas.contains(e) || parents.iter_ancestors(e).any(|a| areas.contains(a))
 }
 
-/// Each new press starts a fresh gesture.
-fn on_press(_: On<PointerPress>, mut gesture: ResMut<ScrollGesture>) {
+/// Each new press starts a fresh gesture: it stops any coasting momentum and clears a phase
+/// left stuck by a cancelled touch (`PointerCancel` sends no `PointerDragEnd`).
+fn on_press(
+    _: On<PointerPress>,
+    mut gesture: ResMut<ScrollGesture>,
+    mut drags: Query<&mut ScrollDrag>,
+) {
     gesture.suppress_click = false;
+    for mut d in &mut drags {
+        d.reset();
+    }
 }
 
 /// Drag past the threshold inside a scroll area: cancel the press so no `Activate` fires.
@@ -537,5 +550,48 @@ mod tests {
             .0
             .y;
         assert_eq!(y, 1000.0);
+    }
+
+    fn phase_of(app: &App, area: Entity) -> (Phase, Vec2) {
+        let d = app.world().entity(area).get::<ScrollDrag>().unwrap();
+        (d.phase, d.velocity)
+    }
+
+    #[test]
+    fn press_stops_coasting_momentum() {
+        let (mut app, area, b) = test_app();
+        app.world_mut().entity_mut(area).insert(ScrollDrag {
+            phase: Phase::Coasting,
+            velocity: Vec2::new(0.0, 900.0),
+            ..default()
+        });
+        press(&mut app, b);
+        assert_eq!(phase_of(&app, area), (Phase::Idle, Vec2::ZERO));
+        // It no longer scrolls on later frames.
+        app.update();
+        let y = app
+            .world()
+            .entity(area)
+            .get::<ScrollPosition>()
+            .unwrap()
+            .0
+            .y;
+        assert_eq!(y, 0.0);
+    }
+
+    #[test]
+    fn press_clears_phase_stuck_by_cancelled_touch() {
+        let (mut app, area, b) = test_app();
+        press(&mut app, b);
+        drag_to(&mut app, b, -30.0, -30.0);
+        app.update();
+        assert_eq!(phase_of(&app, area).0, Phase::Scrolling);
+        // Touch cancelled: no PointerDragEnd. The next press must not inherit Scrolling.
+        press(&mut app, b);
+        assert_eq!(phase_of(&app, area), (Phase::Idle, Vec2::ZERO));
+        // And it behaves as a fresh tap.
+        release(&mut app, b);
+        app.update();
+        assert_eq!(app.world().resource::<Activations>().0, 1);
     }
 }

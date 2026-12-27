@@ -59,6 +59,7 @@ pub fn spawn_modal(
                     0,
                     Node {
                         width: px(460),
+                        max_width: percent(92),
                         padding: UiRect::new(px(SP_6), px(SP_6), px(SP_6), px(SP_5 + 4.0)),
                         flex_direction: FlexDirection::Column,
                         align_items: AlignItems::Center,

@@ -98,7 +98,9 @@ fn adapt(kind: Adapt, phone: bool, safe: &SafeArea, n: &mut Node) {
         TopBar => {
             if phone {
                 n.height = px(PHONE_TOP_BAR_H + safe.top);
-                n.padding = UiRect::new(px(14), px(4), px(safe.top), px(0));
+                // 4 px right when the 44 px sync button sits there, else match the left padding.
+                let right = if crate::sync::ENABLED { 4 } else { 14 };
+                n.padding = UiRect::new(px(14), px(right), px(safe.top), px(0));
                 n.column_gap = px(SP_2);
             } else {
                 n.height = px(TOP_BAR_H);
@@ -427,13 +429,15 @@ pub fn spawn_tab_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         ZIndex(2),
     ))
     .with_children(|p| {
-        let tabs = [
+        let mut tabs = vec![
             (None, "Grid", IconKind::Grid),
             (Some(Tab::Upgrades), "Upgrades", IconKind::Upgrades),
             (Some(Tab::Operators), "Crew", IconKind::Crew),
             (Some(Tab::Stats), "Stats", IconKind::Stats),
-            (Some(Tab::Sync), "Sync", IconKind::Cloud),
         ];
+        if crate::sync::ENABLED {
+            tabs.push((Some(Tab::Sync), "Sync", IconKind::Cloud));
+        }
         for (tab, name, icon) in tabs {
             p.spawn((
                 PhoneTabButton(tab),

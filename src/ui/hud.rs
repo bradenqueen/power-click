@@ -194,7 +194,9 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         });
 
         // Phone only: sync status button (cloud + status dot) that opens the Sync page.
-        super::phone::spawn_sync_button(p);
+        if crate::sync::ENABLED {
+            super::phone::spawn_sync_button(p);
+        }
     });
 }
 

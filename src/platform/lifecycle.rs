@@ -34,11 +34,12 @@ fn handle_lifecycle(
     mut suspended: Local<bool>,
 ) {
     for ev in events.read() {
-        // Before the game is loaded, or while the offline modal is up, there is nothing to
-        // save or credit (the load system already paid offline earnings).
-        let live = *state.get() == AppState::Playing;
+        // Before the save is loaded there is nothing to save or credit. The offline modal
+        // counts as loaded: a gap that starts while it is open must be paid too.
+        let modal_open = *state.get() == AppState::OfflineReport;
+        let loaded = modal_open || *state.get() == AppState::Playing;
         match ev {
-            AppLifecycle::WillSuspend if live => {
+            AppLifecycle::WillSuspend if loaded => {
                 // One frame only: write synchronously.
                 game.0.last_seen_unix = now_unix();
                 if let Some(ctx) = ctx.as_deref_mut() {
@@ -46,7 +47,7 @@ fn handle_lifecycle(
                 }
                 *suspended = true;
             }
-            AppLifecycle::WillResume if live && std::mem::take(&mut *suspended) => {
+            AppLifecycle::WillResume if loaded && std::mem::take(&mut *suspended) => {
                 // Only after a real suspend: the economy never ticked through this gap, and
                 // its 3600 s clamp would lose most of it.
                 let now = now_unix();
@@ -54,9 +55,19 @@ fn handle_lifecycle(
                 game.0 = after;
                 game.0.last_seen_unix = now;
                 clock.last = Instant::now();
-                if r.earned > 0.0 {
-                    info!("resumed after {:.0}s, earned {}", r.secs, r.earned);
+                info!("resumed after {:.0}s, earned {}", r.secs, r.earned);
+                if r.earned <= 0.0 {
+                    continue;
+                }
+                if modal_open {
+                    report.secs += r.secs;
+                    report.earned += r.earned;
+                } else {
                     *report = r;
+                }
+                // A quick app switch is credited silently. `set` on the current state
+                // re-enters it, which rebuilds an open modal with the new total.
+                if r.secs >= save::MODAL_MIN_SECS {
                     next.set(AppState::OfflineReport);
                 }
             }
@@ -142,5 +153,47 @@ mod tests {
         );
         assert_eq!(app.world().resource::<OfflineReport>().earned, 0.0);
         assert_eq!(app.world().resource::<Game>().0.last_seen_unix, before);
+    }
+
+    /// Suspend, pretend `away` seconds passed, resume.
+    fn suspend_for(app: &mut App, away: u64) {
+        app.world_mut().write_message(AppLifecycle::WillSuspend);
+        app.update();
+        app.world_mut().resource_mut::<Game>().0.last_seen_unix -= away;
+        app.world_mut().write_message(AppLifecycle::WillResume);
+        app.update();
+    }
+
+    #[test]
+    fn quick_switch_pays_without_modal() {
+        let mut app = app();
+        let before = app.world().resource::<Game>().0.cash;
+        suspend_for(&mut app, 20);
+        assert!(app.world().resource::<Game>().0.cash > before);
+        app.update();
+        assert_eq!(
+            *app.world().resource::<State<AppState>>().get(),
+            AppState::Playing
+        );
+    }
+
+    #[test]
+    fn gap_with_modal_open_is_paid_and_added_to_the_report() {
+        let mut app = app();
+        suspend_for(&mut app, 600);
+        app.update();
+        assert_eq!(
+            *app.world().resource::<State<AppState>>().get(),
+            AppState::OfflineReport
+        );
+        let first = *app.world().resource::<OfflineReport>();
+        let cash = app.world().resource::<Game>().0.cash;
+
+        suspend_for(&mut app, 1200);
+        let total = *app.world().resource::<OfflineReport>();
+        let paid = app.world().resource::<Game>().0.cash - cash;
+        assert!((total.secs - 1800.0).abs() < 5.0, "{}", total.secs);
+        assert!(paid > first.earned);
+        assert!((total.earned - first.earned - paid).abs() < 1.0);
     }
 }

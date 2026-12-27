@@ -1,6 +1,8 @@
-# Power Tycoon Mobile + Cloud Sync: Implementation Plan
+# Power Tycoon Mobile: Implementation Plan (cloud sync deferred)
 
-This plan turns the desktop game into an Android and iOS app. It adds **cloud saves that sync across phones, tablets and desktop**. It builds on `PLAN.md` (desktop MVP, done) and keeps one Rust/Bevy codebase for every platform.
+> **Scope change, 2026-12-27: no server for now.** The mobile app ships local-only: each device keeps its own save, and nothing uses the network. Milestones **N3 (backend)** and **N4 (sync client)** are on hold, and the Sync screens are hidden behind `sync::ENABLED = false`. Sections marked **[Deferred]** are kept as the design for later. The current plan is in **§12a**.
+
+This plan turns the desktop game into an Android and iOS app. Cloud saves that sync across phones, tablets and desktop are designed here but deferred. It builds on `PLAN.md` (desktop MVP, done) and keeps one Rust/Bevy codebase for every platform.
 
 > **How to use this plan.** The lead runs **N0** alone: the workspace restructure and the frozen contracts in §5. Five Sonnet coding agents then work in parallel on the files they own (§9). The lead merges at each checkpoint (§10). Facts marked *(verified)* were checked against bevy 0.20.1 source or crates.io on 2026-12-09.
 
@@ -8,14 +10,16 @@ This plan turns the desktop game into an Android and iOS app. It adds **cloud sa
 
 ## 1. Goals and scope
 
-**Goal:** the same save follows the player everywhere. Play on the phone at lunch, the tablet in the evening and the desktop at night, and each device picks up where the last one left off, including offline earnings.
+**Goal now:** a solid local-only game on Android and iOS, with offline earnings that survive backgrounding and restarts.
+
+**Goal later [Deferred]:** the same save follows the player everywhere. Play on the phone at lunch, the tablet in the evening and the desktop at night, and each device picks up where the last one left off, including offline earnings.
 
 | In scope | Out of scope (post-mobile) |
 |---|---|
 | Android app (phones and tablets, arm64) | Leaderboards, server-side cheat validation |
 | iOS app (iPhone and iPad) | In-app purchases, ads |
-| Cloud sync for Android, iOS and desktop (Windows, macOS, Linux) | Web build |
-| Device linking with a **sync code** (no email, no passwords) | Sign in with Apple/Google, as an optional recovery method later |
+| ~~Cloud sync for Android, iOS and desktop~~ [Deferred] | Web build |
+| ~~Device linking with a **sync code**~~ [Deferred] | Sign in with Apple/Google, as an optional recovery method later |
 | Portrait phone layout, touch scrolling, safe areas | Push notifications ("your plants earned $X") |
 | Pause/resume handling, offline earnings across devices | Prestige (still post-MVP, see `PLAN.md` §15) |
 | CI builds: APK/AAB and iOS; internal testing tracks | Public store launch (gated on the user's decision, §12) |
@@ -27,11 +31,11 @@ This plan turns the desktop game into an Android and iOS app. It adds **cloud sa
 | Topic | Decision | Why |
 |---|---|---|
 | Engine | **Keep Rust + Bevy 0.20.1.** Bevy targets Android (GameActivity) and iOS *(verified: `bevy_android` crate, `android-game-activity` feature, `AppLifecycle` messages)* | One codebase. The economy, tests and UI are reused. No rewrite |
-| Backend | **Cloudflare Worker (TypeScript) + D1 (SQLite)** | The user already has Cloudflare connected. The free tier covers a hobby game (§11). No servers to manage, about 200 lines of code |
-| Identity | **Anonymous account + sync code** (`PT-XXXX-XXXX-XXXX-XXXX`, 80 random bits). Each device gets its own secret token | No personal data, so a simple privacy label. No OAuth and no app-review requirement for Sign in with Apple |
-| HTTP client | **`ureq` 3.6.0** (blocking, rustls), run on Bevy's `IoTaskPool` | Small, sync, and has no async runtime. *(verified: version)* |
-| Conflict policy | **Revisioned saves + "most progress wins"**: the higher `lifetime_earned` is kept, and the losing save is backed up locally | An idle game's progress only goes up, so there's no merge logic. Deterministic and testable |
-| Time source | **Server time** for offline earnings whenever the server is reachable | Stops devices with wrong or tampered clocks from minting money |
+| Backend [Deferred] | **Cloudflare Worker (TypeScript) + D1 (SQLite)** | The user already has Cloudflare connected. The free tier covers a hobby game (§11). No servers to manage, about 200 lines of code |
+| Identity [Deferred] | **Anonymous account + sync code** (`PT-XXXX-XXXX-XXXX-XXXX`, 80 random bits). Each device gets its own secret token | No personal data, so a simple privacy label. No OAuth and no app-review requirement for Sign in with Apple |
+| HTTP client [Deferred] | **`ureq` 3.6.0** (blocking, rustls), run on Bevy's `IoTaskPool` | Small, sync, and has no async runtime. *(verified: version)* |
+| Conflict policy [Deferred] | **Revisioned saves + "most progress wins"**: the higher `lifetime_earned` is kept, and the losing save is backed up locally | An idle game's progress only goes up, so there's no merge logic. Deterministic and testable |
+| Time source [Deferred] | **Server time** for offline earnings whenever the server is reachable | Stops devices with wrong or tampered clocks from minting money |
 | Mobile build tooling | Android: **cargo-ndk 4.1.2 + a Gradle GameActivity project**. iOS: **an Xcode project linking a Rust `staticlib`** | Mirrors Bevy's official mobile example. *(verified: cargo-ndk version)* |
 | Distribution | **CI builds artifacts.** Internal testing first: Play Internal Testing, then TestFlight | Store fees and signing need the user's accounts (§12) |
 
@@ -91,7 +95,7 @@ power-click/
 
 ## 5. Frozen contracts (LEAD writes in N0)
 
-### 5.1 Sync HTTP API (`server/` implements, `src/sync/api.rs` consumes)
+### 5.1 [Deferred] Sync HTTP API (`server/` implements, `src/sync/api.rs` consumes)
 Base URL is a compile-time const (`PT_SYNC_URL`). JSON is used everywhere, and every request except account creation and linking sends `Authorization: Bearer <device_token>`.
 
 | Method and path | Request | Success | Errors |
@@ -106,7 +110,7 @@ Base URL is a compile-time const (`PT_SYNC_URL`). JSON is used everywhere, and e
 
 `save` is the existing `GameState` JSON, unchanged. The server treats it as an opaque blob plus `lifetime_earned` for conflict hints.
 
-### 5.2 Client types (`src/sync/mod.rs`)
+### 5.2 [Deferred] Client types (`src/sync/mod.rs`)
 ```rust
 #[derive(Resource, Default, Clone, Serialize, Deserialize)]
 pub struct SyncLink {            // stored in <save_dir>/sync.json, never inside save.json
@@ -132,7 +136,7 @@ pub struct SafeArea { pub top: f32, pub bottom: f32, pub left: f32, pub right: f
 
 ---
 
-## 6. Cloud sync design (B3 server, B4 client)
+## 6. [Deferred] Cloud sync design (B3 server, B4 client)
 
 ### 6.1 Data model (D1)
 ```sql
@@ -197,7 +201,7 @@ Two devices played offline at the same time is the only case where progress is l
 ### 7.1 Phone layout (portrait, `LayoutMode::Phone`)
 ```
 ┌──────────────────────────────┐  ← SafeArea.top padding
-│ ⚡ $2.57M        +$10.2K/s ⟳ │  56px top bar (⟳ = sync status icon)
+│ ⚡ $2.57M          +$10.2K/s │  56px top bar
 ├──────────────────────────────┤
 │ ┌─[badge] Rooftop Solar ×130┐│
 │ │ [######------] $390/cyc   ││  one column, card height 148px,
@@ -208,7 +212,7 @@ Two devices played offline at the same time is the only case where progress is l
 │          ...                 │
 │   [ x1 | x10 | x100 | MAX ]  │  floating pill above the tab bar
 ├──────────────────────────────┤
-│  ⚡Grid  ▲Upgrades  👷Crew  📊Stats  ⚙Sync  │  64px bottom tab bar + SafeArea.bottom
+│  ⚡Grid  ▲Upgrades  👷Crew  📊Stats  │  64px bottom tab bar + SafeArea.bottom
 └──────────────────────────────┘
 ```
 - Desktop and tablet-landscape keep the current layout. Phones swap the side panel for a **bottom tab bar** that shows one full-screen page at a time.
@@ -217,7 +221,7 @@ Two devices played offline at the same time is the only case where progress is l
   - minimum text 13 px
   - touch targets at least 44×44 logical px
   - the side-panel width rules do not apply in Phone mode
-- **New Settings/Sync page** (`ui/settings.rs`):
+- **[Deferred, built but hidden] Settings/Sync page** (`ui/settings.rs`):
   - "Turn on cloud sync"
   - "Your sync code: PT-…" (tap to copy, uses the clipboard feature already in `default_platform`)
   - "Link this device" (code entry)
@@ -234,7 +238,7 @@ Two devices played offline at the same time is the only case where progress is l
 
 ---
 
-## 8. Backend (B3)
+## 8. [Deferred] Backend (B3)
 
 - **`server/`:**
   - `wrangler.toml` (D1 binding `DB`, rate-limit bindings)
@@ -288,12 +292,12 @@ Same rules as `PLAN.md` §9:
 | **N0 Restructure** (lead) | Workspace builds. Desktop unchanged (all 54 existing tests green). `mobile/` crate compiles for `aarch64-linux-android` in CI. Contracts in place |
 | **N1 Android runs** (B1) | CI produces an APK. The emulator smoke screenshot shows the game. Pause → resume pays offline earnings. The save survives killing the app |
 | **N2 Phone UI** (B2) | Phone layout at 390×844 and 412×915 has no overlap. Swipe scroll with momentum works. Taps never fire while scrolling. Safe areas are respected (emulator with a notch cutout). The Settings page renders |
-| **N3 Sync backend** (B3) | All server tests green. Deployed to a **staging** Worker after user approval. `curl` round trip works |
-| **N4 Sync end-to-end** (B4 + B5) | Two-device sim test passes: A plays → B adopts → B plays offline → A plays offline → both reconnect → the higher-progress save wins, and the loser is in backups. Desktop and Android stay in sync against staging. No double offline pay |
+| **N3 Sync backend** (B3) **[Deferred]** | All server tests green. Deployed to a **staging** Worker after user approval. `curl` round trip works |
+| **N4 Sync end-to-end** (B4 + B5) **[Deferred]** | Two-device sim test passes: A plays → B adopts → B plays offline → A plays offline → both reconnect → the higher-progress save wins, and the loser is in backups. Desktop and Android stay in sync against staging. No double offline pay |
 | **N5 iOS** (B1) | The simulator build runs in CI. A device build is signed if Apple secrets exist. TestFlight upload |
-| **N6 Store readiness** (lead + B1) | Icons, screenshots, privacy policy page, data-safety and privacy labels ("Data not collected" apart from an app-scoped identifier), signed AAB to Play Internal Testing, production Worker |
+| **N6 Store readiness** (lead + B1) | Icons, screenshots, privacy policy page, data-safety and privacy labels ("Data not collected" apart from an app-scoped identifier), signed AAB to Play Internal Testing |
 
-**Device test matrix (manual, N4–N6):**
+**Device test matrix (manual, N5–N6):**
 - **Devices:**
   - a mid-range Android (e.g. Pixel 6a class)
   - a small Android at 360 dp width
@@ -304,9 +308,9 @@ Same rules as `PLAN.md` §9:
   - 60 fps while active and ≤ 30 fps idle
   - cold start under 3 s
   - battery drain over 30 minutes active
-  - airplane-mode play, then reconnect
+  - airplane-mode play
   - kill during a save
-  - clock set 1 day ahead (server time must win)
+  - clock set 1 day ahead (offline pay stays capped at 8 h), then set back (no negative pay)
 
 ---
 
@@ -314,7 +318,7 @@ Same rules as `PLAN.md` §9:
 
 | Item | Cost |
 |---|---|
-| Cloudflare Workers + D1 | **Free tier** (100k Worker requests/day; D1 5M reads and 100k writes/day). Paid Workers is $5/month if outgrown |
+| Cloudflare Workers + D1 [Deferred] | **Free tier** (100k Worker requests/day; D1 5M reads and 100k writes/day). Paid Workers is $5/month if outgrown |
 | Google Play developer account | $25 one-time |
 | Apple Developer Program | $99/year (needed for TestFlight and the App Store; a free account can only side-load to your own device for 7 days) |
 | GitHub Actions | Free (public repo); macOS runners are used for iOS |
@@ -323,14 +327,36 @@ Same rules as `PLAN.md` §9:
 
 ---
 
-## 12. Decisions needed from the user before N3/N5/N6
+## 12. Decisions needed from the user before N5/N6
 
-1. **Cloudflare:** OK to deploy the sync Worker and D1 database to your Cloudflare account? Staging first, then production.
+1. **Cloudflare [Deferred, not needed now]:** OK to deploy the sync Worker and D1 database to your Cloudflare account? Staging first, then production.
 2. **App stores:** internal testing only (TestFlight + Play Internal Testing), or a public launch? Public needs a privacy policy page, store listings and screenshots.
 3. **Accounts and signing:** do you have (or want to create) the Apple Developer ($99/yr) and Google Play ($25) accounts? Signing keys go into GitHub repo secrets: `ANDROID_KEYSTORE_*`, `APPLE_*`, `ASC_API_KEY_*`. CI skips signing until they exist.
 4. **App identity:** bundle ID (default `com.<you>.powertycoon`) and display name ("Power Tycoon").
 
-N0 through N2 and the backend code (N3 minus deploy) need none of these and can start right away.
+Playing on your own Android phone needs none of these: a debug APK can be side-loaded.
+
+---
+
+## 12a. Current plan (local-only)
+
+| Step | What | Exit gate |
+|---|---|---|
+| **L1 Robust lifecycle** | Suspend, resume, back button, kill and OS-destroyed activity on Android; background and relaunch on iOS | The CI emulator and simulator scripts drive all of these and pass |
+| **L2 Real device check** | Side-load the debug APK on a phone. Check touch feel, notch insets, text size, battery and frame rate | Device matrix (§10) run on at least one Android phone |
+| **L3 Phone polish** | Fixes from L2, a landscape phone layout (phones are locked to portrait until then), real iOS safe-area insets instead of constants | No open device bugs |
+| **L4 Signing** (was N5) | Stable Android signing key, then an iOS device build | Updates install over the old version and keep the save. Needs §12 items 3 and 4 |
+| **L5 Stores** (was N6) | Icons, screenshots, privacy policy, internal testing tracks | Needs §12 item 2 |
+
+**What you give up without a server:**
+- Progress doesn't move between devices. Each install is its own game.
+- Offline earnings trust the device clock, so changing the clock can earn up to 8 h of income at a time. There are no leaderboards, so this only affects the player's own game.
+
+**What still protects the save:** Android Auto Backup (`allowBackup`) and iOS device backups can include the save file, so it may carry over when a phone is replaced. This is up to the OS and hasn't been tested.
+
+**Turning sync back on later:** build N3 and N4 from §5, §6 and §8, set `sync::ENABLED = true`, and put the Android `INTERNET` permission back. The save format needs no change.
+
+**Cheaper middle step, if wanted:** export and import the save as a file or a copy-paste code. It moves a game between devices by hand, with no server.
 
 ---
 
@@ -342,22 +368,21 @@ N0 through N2 and the backend code (N3 minus deploy) need none of these and can 
 | R2 | Tap vs. scroll conflicts with `bevy_ui_widgets::Button` activation | Prototype `touch_scroll.rs` first in N2. If `Activate` can't be suppressed, cancel via `InteractionDisabled` on the pressed button once drag passes 8 px |
 | R3 | No safe-area API in Bevy | JNI/objc2 reads with a constant fallback. Verify on a notched emulator and an iPhone |
 | R4 | One-frame `WillSuspend` window drops the cloud push | Local save is synchronous and authoritative. The push is best effort, and the next launch pulls and reconciles |
-| R5 | Progress lost when two devices play offline at the same time | "Most progress wins" plus 3 local backups and a Restore UI |
+| R5 [Deferred] | Progress lost when two devices play offline at the same time | "Most progress wins" plus 3 local backups and a Restore UI |
 | R6 | Clock tampering for offline money | Server time when online. Device time is clamped to 8 h. No leaderboards, so the stakes are low |
-| R7 | Lost sync code or device | Unlink from another device, rotate the code. Optional Sign in with Apple/Google later for recovery |
+| R7 [Deferred] | Lost sync code or device | Unlink from another device, rotate the code. Optional Sign in with Apple/Google later for recovery |
 | R8 | iOS builds need macOS, signing is complex | GitHub macOS runners. A simulator build needs no signing. Device and TestFlight only once secrets exist |
 | R9 | Battery drain from continuous rendering | 30 fps idle cap, rendering stops when suspended, measured in the device matrix |
 | R10 | Mobile binary size | Already about 20 MB compressed. Strip, thin LTO, arm64-only. Check the AAB size in CI |
 
 ---
 
-## 13a. Execution status (2026-12-09)
+## 13a. Execution status (2026-12-27)
 
-- **N0 done.** Workspace with the `mobile/` crate; contracts in `src/ui/layout.rs` and `src/sync/mod.rs`; desktop tests green.
-- **N1 done in CI.** The Mobile workflow builds debug and release APKs. The emulator smoke test launches the app; Vulkan starts, the process is alive after 20 s, and there are no panics. Not yet tested on the emulator: pause/resume offline earnings and surviving a kill (the code paths exist in `src/platform/lifecycle.rs`).
-- **iOS (early N5).** CI builds the simulator app with the Rust staticlib linked in (it fails if not), runs it on an iPhone simulator for 25 s, and saves a screenshot. Nothing is signed yet.
-- **N2 done on desktop.** Phone layout, bottom tabs, drag scroll with momentum, tap-cancel while scrolling, safe-area insets, and a Sync page with a code keypad. Checked with `PT_WINDOW`/`PT_LAYOUT`/`PT_SAFE_AREA` screenshots. Gaps: no landscape phone layout; the Sync page has no copy button, device list or restore; notch-cutout emulator test not run.
-- **N3 to N6 not started.** They wait on the §12 decisions.
+- **N0, N1, N2 done.** The workspace, the Android and iOS projects, the phone layout and touch scrolling are in place, and the desktop game still works.
+- **Sync hidden.** `sync::ENABLED = false` removes the Sync tab, page and cloud button. The code stays for later. The Android app no longer asks for the `INTERNET` permission.
+- **L1 in progress.** Fixes are in and covered by unit tests where possible. The CI lifecycle scripts (`mobile/android/ci-smoke.sh`, `mobile/ios/ci-smoke.sh`) have not run yet.
+- **L2 to L5 not started.**
 
 ## 14. Build and run (after N1)
 
@@ -385,7 +410,7 @@ rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 open mobile/ios/PowerTycoon.xcodeproj
 ```
 
-Backend (local dev server with a local D1):
+**[Deferred]** Backend (none of this exists yet):
 
 ```bash
 cd server && npm install
@@ -394,7 +419,7 @@ cd server && npm install
 npx wrangler dev
 ```
 
-Desktop with sync against the local server:
+**[Deferred]** Desktop with sync against the local server:
 
 ```bash
 PT_SYNC_URL=http://127.0.0.1:8787 cargo run

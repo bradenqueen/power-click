@@ -40,7 +40,7 @@ impl Tab {
             "upgrades" => Some(Some(Tab::Upgrades)),
             "crew" | "operators" => Some(Some(Tab::Operators)),
             "stats" => Some(Some(Tab::Stats)),
-            "sync" | "settings" => Some(Some(Tab::Sync)),
+            "sync" | "settings" if crate::sync::ENABLED => Some(Some(Tab::Sync)),
             _ => None,
         }
     }
@@ -163,37 +163,39 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 });
             }
             // Small cloud tab for the sync page.
-            p.spawn((
-                TabButton(Tab::Sync),
-                button(
-                    ButtonStyle::Tab,
-                    Node {
-                        width: px(44),
-                        height: percent(100),
-                        ..default()
-                    },
-                ),
-                observe(|_: On<Activate>, mut active: ResMut<ActiveTab>| {
-                    active.0 = Tab::Sync;
-                }),
-            ))
-            .with_children(|p| {
-                spawn_icon(p, IconKind::Cloud, 22.0, TEXT_MID, Ink::Label);
+            if crate::sync::ENABLED {
                 p.spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        bottom: px(-SP_1),
-                        left: px(SP_2),
-                        right: px(SP_2),
-                        height: px(3),
-                        border_radius: BorderRadius::all(px(2)),
-                        ..default()
-                    },
-                    BackgroundColor(Color::NONE),
-                    Ink::Underline,
-                    Pickable::IGNORE,
-                ));
-            });
+                    TabButton(Tab::Sync),
+                    button(
+                        ButtonStyle::Tab,
+                        Node {
+                            width: px(44),
+                            height: percent(100),
+                            ..default()
+                        },
+                    ),
+                    observe(|_: On<Activate>, mut active: ResMut<ActiveTab>| {
+                        active.0 = Tab::Sync;
+                    }),
+                ))
+                .with_children(|p| {
+                    spawn_icon(p, IconKind::Cloud, 22.0, TEXT_MID, Ink::Label);
+                    p.spawn((
+                        Node {
+                            position_type: PositionType::Absolute,
+                            bottom: px(-SP_1),
+                            left: px(SP_2),
+                            right: px(SP_2),
+                            height: px(3),
+                            border_radius: BorderRadius::all(px(2)),
+                            ..default()
+                        },
+                        BackgroundColor(Color::NONE),
+                        Ink::Underline,
+                        Pickable::IGNORE,
+                    ));
+                });
+            }
         });
 
         // Tab contents (re-parented into the phone page container on phones).
@@ -203,8 +205,10 @@ pub fn spawn_side_panel(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             .with_children(|p| spawn_operators(p, fonts));
         p.spawn(tab_content(Tab::Stats))
             .with_children(|p| spawn_stats(p, fonts));
-        p.spawn(tab_content(Tab::Sync))
-            .with_children(|p| super::settings::spawn_sync_page(p, fonts));
+        if crate::sync::ENABLED {
+            p.spawn(tab_content(Tab::Sync))
+                .with_children(|p| super::settings::spawn_sync_page(p, fonts));
+        }
     });
 }
 

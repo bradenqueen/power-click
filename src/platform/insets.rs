@@ -43,7 +43,9 @@ fn update_safe_area(
 ) {
     // Drain both readers (no short-circuit).
     let changed = resized.read().count() + scaled.read().count() > 0;
-    if *done_first && !changed {
+    // Android delivers the content rect after the first frames and without a resize message,
+    // so ask every frame there (a cheap read). Elsewhere recompute only on window changes.
+    if !cfg!(target_os = "android") && *done_first && !changed {
         return;
     }
     let Ok(window) = window.single() else {

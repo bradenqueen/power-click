@@ -454,7 +454,7 @@ mod tests {
             v.into_iter().map(|(_, e)| e).collect()
         };
         let before = ids(&mut app);
-        assert_eq!(before.len(), 4);
+        assert_eq!(before.len(), if crate::sync::ENABLED { 4 } else { 3 });
         let panel = find::<SidePanel>(&mut app, |_| true);
         let pages = find::<phone::PhonePages>(&mut app, |_| true);
         let parent = |app: &App, e: Entity| app.world().get::<ChildOf>(e).unwrap().parent();
@@ -489,6 +489,9 @@ mod tests {
     #[test]
     fn sync_buttons_write_requests() {
         use crate::sync::SyncRequest;
+        if !crate::sync::ENABLED {
+            return; // no Sync page is spawned while cloud sync is deferred
+        }
         let mut app = app();
         app.update();
         let key = |app: &mut App, name: &str| -> Entity {
@@ -532,6 +535,26 @@ mod tests {
                 "Pull".to_string()
             ]
         );
+    }
+
+    #[test]
+    fn sync_ui_follows_enabled_flag() {
+        use side_panel::{Tab, TabButton, TabContent};
+        let mut app = app();
+        app.update();
+        let w = app.world_mut();
+        let desk = w.query::<&TabButton>().iter(w).any(|b| b.0 == Tab::Sync);
+        let pages = w.query::<&TabContent>().iter(w).any(|c| c.0 == Tab::Sync);
+        let phone = w
+            .query::<&phone::PhoneTabButton>()
+            .iter(w)
+            .any(|b| b.0 == Some(Tab::Sync));
+        let buttons = w.query::<&Adapt>().iter(w).any(|a| *a == Adapt::SyncButton);
+        for found in [desk, pages, phone, buttons] {
+            assert_eq!(found, crate::sync::ENABLED);
+        }
+        assert_eq!(Tab::from_env("sync").is_some(), crate::sync::ENABLED);
+        assert!(Tab::from_env("stats").is_some());
     }
 
     #[test]

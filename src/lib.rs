@@ -51,6 +51,8 @@ pub fn build_game(app: &mut App) {
         fx::FxPlugin,
         dev::DevPlugin,
         platform::PlatformPlugin,
-        sync::SyncPlugin,
     ));
+    if sync::ENABLED {
+        app.add_plugins(sync::SyncPlugin);
+    }
 }
