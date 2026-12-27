@@ -60,6 +60,8 @@ sudo apt-get install -y pkg-config libudev-dev libwayland-dev libxkbcommon-dev l
 - Upgrades triple revenue.
 - When you close the game, automated tiers keep earning for up to 8 hours.
 
+Open **Stats** to track ten achievements across construction, expansion, staffing and research. Each earned achievement automatically adds one percentage point to all profits, including offline earnings. Existing grids receive credit immediately.
+
 **Controls:**
 
 | Key | Action |

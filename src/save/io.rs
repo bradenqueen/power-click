@@ -221,6 +221,25 @@ mod tests {
     }
 
     #[test]
+    fn existing_grid_earns_achievements_without_duplicate_credit() {
+        use crate::economy::achievements::Progress;
+        let d = TempDir::new("existing-grid");
+        fs::write(
+            save_path(&d.0),
+            br#"{"version":1,"tiers":[{"owned":25},{"owned":1},{"owned":1}],"buy_mode":"Max"}"#,
+        )
+        .unwrap();
+        for _ in 0..2 {
+            let LoadResult::Loaded(s) = load_from(&d.0) else {
+                panic!("legacy save did not load")
+            };
+            assert_eq!(s.buy_mode, BuyMode::Max);
+            assert_eq!(Progress::from_game(&s).bonus_percent(), 2);
+            write_atomic_in(&d.0, &s).unwrap();
+        }
+    }
+
+    #[test]
     fn save_roundtrip_equal() {
         let d = TempDir::new("roundtrip");
         let mut s = GameState {

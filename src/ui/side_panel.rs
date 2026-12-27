@@ -9,6 +9,7 @@ use super::tier_card::{V_BUILD, V_HIDDEN, V_OWNED, ViewOnly};
 use super::widgets::*;
 use super::{SidePanel, UiSnapshot};
 use crate::economy::Game;
+use crate::economy::achievements::{AWARDS, Progress};
 use crate::economy::data::{
     GLOBAL_MILESTONES, TIER_COUNT, TIERS, UPGRADE_COUNT, UPGRADES, UpgradeTarget,
 };
@@ -88,6 +89,8 @@ pub enum Stat {
     Upgrades,
     GridProgress,
     GridBonus,
+    Awards,
+    Award(usize),
 }
 #[derive(Component)]
 pub struct GridFill;
@@ -653,6 +656,28 @@ fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             TEXT_LO,
         ));
     });
+
+    header(
+        p,
+        fonts,
+        "ACHIEVEMENTS",
+        (label("", fonts.bold(FS_BODY), MONEY), Stat::Awards),
+    );
+    p.spawn(para(
+        "Each award adds 1% to all profits, even offline.",
+        fonts.semi(FS_LABEL),
+        TEXT_MID,
+    ));
+    for (i, a) in AWARDS.iter().enumerate() {
+        p.spawn(row_card(58.)).with_children(|p| {
+            p.spawn(column(1.)).with_children(|p| {
+                p.spawn(label(a.name, fonts.bold(FS_BODY), TEXT_HI));
+                p.spawn(label(a.description, fonts.semi(FS_LABEL), TEXT_MID));
+            });
+            p.spawn(spacer());
+            p.spawn((label("", fonts.bold(FS_BODY), ELECTRIC), Stat::Award(i)));
+        });
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -765,15 +790,33 @@ pub fn sync_operators(
 pub fn sync_stats(
     game: Res<Game>,
     snap: Res<UiSnapshot>,
-    mut stats: Query<(&Stat, &mut Text)>,
+    mut stats: Query<(&Stat, &mut Text, &mut TextColor)>,
     mut fill: Query<&mut Node, With<GridFill>>,
 ) {
     let s = &game.0;
     let min_owned = s.tiers.iter().map(|t| t.owned).min().unwrap_or(0);
     let g = math::global_milestones(s);
     let next = GLOBAL_MILESTONES.iter().copied().find(|&m| min_owned < m);
-    for (stat, mut text) in &mut stats {
+    let progress = Progress::from_game(s);
+    for (stat, mut text, mut color) in &mut stats {
         let v = match stat {
+            Stat::Awards => {
+                let n = progress.bonus_percent();
+                format!("{n}/{}   +{n}% PROFIT", AWARDS.len())
+            }
+            Stat::Award(i) => {
+                let a = AWARDS[*i];
+                let earned = progress.earned(a);
+                let ink = if earned { ENERGY } else { ELECTRIC };
+                if color.0 != ink {
+                    color.0 = ink;
+                }
+                if earned {
+                    "EARNED  +1%".into()
+                } else {
+                    format!("{} / {}", progress.value(a), a.target)
+                }
+            }
             Stat::Lifetime => fmt_money(s.lifetime_earned),
             Stat::Income => fmt_rate(snap.income),
             Stat::PlayTime => fmt_duration(s.play_secs),

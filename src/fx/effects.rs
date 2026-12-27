@@ -7,6 +7,7 @@
 use super::ease::{self, hump, in_out_sine, in_quad, out_back, out_cubic, out_quad};
 use super::tween::{Repeat, ScaleMul, Tween, TweenTarget};
 use crate::economy::Game;
+use crate::economy::achievements::{AWARDS, Progress};
 use crate::economy::data::{TIER_COUNT, TIERS};
 use crate::economy::format::fmt_money;
 use crate::economy::model::Milestone;
@@ -138,7 +139,8 @@ pub struct FloatLimiter {
 
 #[derive(Resource, Default)]
 pub struct ToastQueue {
-    pending: VecDeque<Milestone>,
+    pending: VecDeque<Notice>,
+    previous: Option<Progress>,
 }
 
 #[derive(Resource, Default)]
@@ -708,12 +710,37 @@ pub struct FxToast {
     t: f32,
 }
 
-pub fn queue_toasts(mut reader: MessageReader<MilestoneReached>, mut queue: ResMut<ToastQueue>) {
-    for m in reader.read() {
-        queue.pending.push_back(m.0);
-        while queue.pending.len() > TOAST_QUEUE_MAX {
-            queue.pending.pop_front();
+enum Notice {
+    Milestone(Milestone),
+    Award(&'static str),
+}
+
+impl ToastQueue {
+    fn track_awards(&mut self, current: Progress) {
+        // On load, show existing awards in Stats without replaying the toasts.
+        if let Some(previous) = self.previous.replace(current) {
+            for award in AWARDS {
+                if current.earned(award) && !previous.earned(award) {
+                    self.pending.push_back(Notice::Award(award.name));
+                }
+            }
         }
+    }
+}
+
+pub fn queue_toasts(
+    mut reader: MessageReader<MilestoneReached>,
+    mut queue: ResMut<ToastQueue>,
+    game: Option<Res<Game>>,
+) {
+    for m in reader.read() {
+        queue.pending.push_back(Notice::Milestone(m.0));
+    }
+    if let Some(game) = game {
+        queue.track_awards(Progress::from_game(&game.0));
+    }
+    while queue.pending.len() > TOAST_QUEUE_MAX {
+        queue.pending.pop_front();
     }
 }
 
@@ -759,13 +786,21 @@ pub fn drive_toasts(
     let Some(m) = queue.pending.pop_front() else {
         return;
     };
+    let (caption, title, accent) = match m {
+        Notice::Milestone(m) => ("MILESTONE", milestone_text(m), milestone_color(m)),
+        Notice::Award(name) => (
+            "ACHIEVEMENT  /  STATS",
+            format!("{name}  +1% ALL PROFITS"),
+            MONEY,
+        ),
+    };
     // Rajdhani (UI theme) has the × glyph; Bevy's default font does not.
     let (caption_font, title_font, text) = match fonts.as_deref() {
-        Some(f) if f.bold != Handle::default() => (f.semi(11.0), f.bold(16.0), milestone_text(m)),
+        Some(f) if f.bold != Handle::default() => (f.semi(11.0), f.bold(16.0), title),
         _ => (
             TextFont::from_font_size(11.0),
             TextFont::from_font_size(15.0),
-            milestone_text(m).replace('×', "x"),
+            title.replace('×', "x"),
         ),
     };
     commands.spawn((
@@ -796,7 +831,7 @@ pub fn drive_toasts(
                     height: percent(100),
                     ..default()
                 },
-                BackgroundColor(milestone_color(m)),
+                BackgroundColor(accent),
                 Pickable::IGNORE,
             ),
             (
@@ -808,7 +843,7 @@ pub fn drive_toasts(
                 Pickable::IGNORE,
                 children![
                     (
-                        Text::new("MILESTONE"),
+                        Text::new(caption),
                         caption_font,
                         TextColor(TEXT_MID),
                         Pickable::IGNORE,
@@ -994,6 +1029,23 @@ pub fn enforce_cap(mut commands: Commands, q: Query<(Entity, &FxTransient)>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn awards_only_announce_new_unlocks_once() {
+        let mut queue = ToastQueue::default();
+        let mut game = Game::default();
+        game.0.tiers[0].owned = 25;
+        queue.track_awards(Progress::from_game(&game.0));
+        assert!(queue.pending.is_empty());
+        game.0.tiers[0].owned = 250;
+        queue.track_awards(Progress::from_game(&game.0));
+        queue.track_awards(Progress::from_game(&game.0));
+        assert!(matches!(
+            queue.pending.pop_front(),
+            Some(Notice::Award("City lights"))
+        ));
+        assert!(queue.pending.is_empty());
+    }
 
     #[test]
     fn toast_text_matches_spec() {

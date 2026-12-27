@@ -1,4 +1,5 @@
 //! EconomyPlugin: Game resource, wall clock tick, request handlers. Owned by A1.
+pub mod achievements;
 pub mod data;
 pub mod format;
 pub mod math;

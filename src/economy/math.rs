@@ -191,7 +191,11 @@ pub fn revenue_per_cycle(s: &GameState, tier: usize) -> f64 {
     let m = revenue_milestones(n) as f64;
     let g = global_milestones(s) as f64;
     finite_or_max(
-        d.base_revenue * n as f64 * MILESTONE_FACTOR.powf(m + g) * upgrade_multiplier(s, tier),
+        d.base_revenue
+            * n as f64
+            * MILESTONE_FACTOR.powf(m + g)
+            * upgrade_multiplier(s, tier)
+            * (1.0 + super::achievements::Progress::from_game(s).bonus_percent() as f64 / 100.0),
     )
 }
 
