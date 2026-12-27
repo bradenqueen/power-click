@@ -2,7 +2,7 @@
 //!
 //! The public `*_in(dir)` / `load_from(dir)` variants take an explicit directory so tests
 //! (and tools) can use an isolated folder; the plain variants resolve [`save_dir`].
-use crate::economy::model::{GameState, SAVE_VERSION};
+use crate::economy::model::{BuyMode, GameState, SAVE_VERSION};
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -54,9 +54,28 @@ pub fn write_atomic(state: &GameState) -> io::Result<()> {
     write_atomic_in(&save_dir().ok_or_else(no_dir)?, state)
 }
 
+// Older v1 readers reject unknown enum variants, but ignore extra keys.
+// Keep their single-unit fallback alongside the new preference.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct LocalSave {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    next_milestone: bool,
+    #[serde(flatten)]
+    state: GameState,
+}
+
 /// Write `save.json.tmp`, `sync_all`, then rename over `save.json`.
 pub fn write_atomic_in(dir: &Path, state: &GameState) -> io::Result<()> {
-    let bytes = serde_json::to_vec_pretty(state).map_err(io::Error::other)?;
+    let mut state = state.clone();
+    let next_milestone = state.buy_mode == BuyMode::Next;
+    if next_milestone {
+        state.buy_mode = BuyMode::X1;
+    }
+    let bytes = serde_json::to_vec_pretty(&LocalSave {
+        next_milestone,
+        state,
+    })
+    .map_err(io::Error::other)?;
     fs::create_dir_all(dir)?;
     let tmp = dir.join(TMP_FILE);
     let result = (|| {
@@ -92,7 +111,12 @@ pub fn load_from(dir: &Path) -> LoadResult {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return LoadResult::Fresh,
         Err(e) => return quarantine(dir, &format!("read error: {e}")),
     };
-    match serde_json::from_slice::<GameState>(&bytes) {
+    match serde_json::from_slice::<LocalSave>(&bytes).map(|mut file| {
+        if file.next_milestone {
+            file.state.buy_mode = BuyMode::Next;
+        }
+        file.state
+    }) {
         Ok(state) if state.version > SAVE_VERSION => quarantine(
             dir,
             &format!(
@@ -140,7 +164,7 @@ fn quarantine(dir: &Path, why: &str) -> LoadResult {
 mod tests {
     use super::*;
     use crate::economy::data::{TIER_COUNT, UPGRADE_COUNT};
-    use crate::economy::model::BuyMode;
+
     use std::sync::atomic::{AtomicU32, Ordering};
 
     /// Unique, empty temp dir; removed on drop.
@@ -176,6 +200,24 @@ mod tests {
             .collect();
         v.sort();
         v
+    }
+
+    #[test]
+    fn next_save_has_legacy_fallback_and_restores_preference() {
+        let d = TempDir::new("next");
+        let state = GameState {
+            buy_mode: BuyMode::Next,
+            cash: 123.5,
+            ..Default::default()
+        };
+        write_atomic_in(&d.0, &state).unwrap();
+        let bytes = fs::read(save_path(&d.0)).unwrap();
+        let legacy: GameState = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(legacy.buy_mode, BuyMode::X1);
+        assert_eq!(legacy.cash, state.cash);
+        assert_eq!(load_from(&d.0), LoadResult::Loaded(state));
+        write_atomic_in(&d.0, &legacy).unwrap();
+        assert_eq!(load_from(&d.0), LoadResult::Loaded(legacy));
     }
 
     #[test]
