@@ -1,4 +1,5 @@
 //! UiPlugin: spawns the whole screen once, then sync systems update it in place.
+mod contracts;
 pub mod hud;
 pub mod icons;
 pub mod layout;
@@ -83,6 +84,7 @@ impl Plugin for UiPlugin {
                         side_panel::sync_upgrades,
                         side_panel::sync_operators,
                         side_panel::sync_stats,
+                        contracts::sync,
                         offline::roll_up,
                         responsive,
                     ),
@@ -416,6 +418,22 @@ mod tests {
         app.update();
         let mut q = app.world_mut().query::<&markers::TierCard>();
         assert_eq!(q.iter(app.world()).count(), TIER_COUNT);
+    }
+
+    #[test]
+    fn claim_button_tracks_the_displayed_job() {
+        let mut app = app();
+        let button = find::<contracts::Claim>(&mut app, |_| true);
+        app.world_mut().trigger(Activate { entity: button });
+        assert_eq!(app.world().resource::<Game>().0.contracts, 0);
+        app.world_mut().resource_mut::<Game>().0.tiers[0].owned = 5;
+        app.world_mut().resource_mut::<Game>().0.tiers[1].owned = 2;
+        app.update();
+        app.world_mut().trigger(Activate { entity: button });
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert_eq!(app.world().resource::<Game>().0.cash, 25.);
+        assert_eq!(app.world().get::<contracts::Claim>(button).unwrap().0, 1);
     }
 
     #[test]

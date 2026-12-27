@@ -13,7 +13,7 @@ fn finite_or_inf(x: f64) -> f64 {
 }
 
 /// Adds money without ever producing +inf / NaN.
-fn add_money(a: f64, b: f64) -> f64 {
+pub(super) fn add_money(a: f64, b: f64) -> f64 {
     let x = a + b;
     if x.is_finite() { x } else { f64::MAX }
 }

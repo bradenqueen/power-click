@@ -57,6 +57,8 @@ pub struct GameState {
     /// len == UPGRADE_COUNT
     pub upgrades: Vec<bool>,
     pub buy_mode: BuyMode,
+    /// Number of contracts paid, in campaign order.
+    pub contracts: usize,
     pub last_seen_unix: u64,
     pub play_secs: f64,
 }
@@ -72,6 +74,7 @@ impl Default for GameState {
             tiers,
             upgrades: vec![false; UPGRADE_COUNT],
             buy_mode: BuyMode::X1,
+            contracts: 0,
             last_seen_unix: 0,
             play_secs: 0.0,
         }
@@ -94,6 +97,7 @@ impl GameState {
         }
         self.tiers.resize_with(TIER_COUNT, TierState::default);
         self.upgrades.resize(UPGRADE_COUNT, false);
+        self.contracts = self.contracts.min(super::contracts::CAMPAIGN.len());
         self.cash = money(self.cash);
         self.lifetime_earned = money(self.lifetime_earned);
         self.play_secs = if self.play_secs.is_finite() && self.play_secs > 0.0 {

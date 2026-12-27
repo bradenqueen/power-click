@@ -6,7 +6,7 @@ Local branch `dot/progression` from `c5a487a657154bc4d657ad2bf0277d3035f35a10`. 
 
 These four ideas came from Braden after the original roadmap. Each slice includes saved progress, economy and UI tests, plus desktop and phone layout checks.
 
-1. **Contracts and objectives** · In progress. Complete customer jobs, track the current requirement in Stats, and claim each payout once. Credit existing grids and guide the player to their next grid milestone.
+1. **Contracts and objectives** · Delivered. Complete customer jobs, track the current requirement in Stats, and claim each payout once. Credit existing grids and guide the player to their next grid milestone.
 2. **Technology research tree** · Next. Use points earned from contracts to choose manual or automated production bonuses. Gate advanced technologies by prerequisites and persist the chosen branches.
 3. **Regional utility expansion** · Planned. Unlock a region by meeting capacity and service requirements, invest in a connection and see the resulting regional benefit.
 4. **Energy market pricing** · Planned. Show a changing quote and let the player decide when to sell a limited surplus. Keep guaranteed income and offline earnings predictable.

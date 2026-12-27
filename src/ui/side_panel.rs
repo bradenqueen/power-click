@@ -89,6 +89,7 @@ pub enum Stat {
     Upgrades,
     GridProgress,
     GridBonus,
+    GridHint,
     Awards,
     Award(usize),
 }
@@ -594,6 +595,7 @@ fn stat_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, stat: Stat,
 }
 
 fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
+    super::contracts::spawn(p, fonts);
     header(p, fonts, "UTILITY REPORT", spacer());
     stat_row(p, fonts, "Lifetime earnings", Stat::Lifetime, MONEY);
     stat_row(p, fonts, "Income", Stat::Income, ENERGY);
@@ -650,11 +652,7 @@ fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 Pickable::IGNORE,
             ));
         });
-        p.spawn(para(
-            "Raise every tier to the target to double all profits.",
-            fonts.semi(FS_CAPTION + 1.0),
-            TEXT_LO,
-        ));
+        p.spawn((para("", fonts.semi(FS_LABEL), TEXT_MID), Stat::GridHint));
     });
 
     header(
@@ -787,6 +785,40 @@ pub fn sync_operators(
     }
 }
 
+/// Count only units that move a tier toward the current grid goal.
+/// Suggest the weakest tier, breaking ties in unlock order to avoid spoilers.
+fn grid_goal(s: &crate::economy::model::GameState) -> (String, String, f32) {
+    let Some((i, weakest)) = s.tiers.iter().enumerate().min_by_key(|(_, t)| t.owned) else {
+        return Default::default();
+    };
+    let Some(target) = GLOBAL_MILESTONES.into_iter().find(|&m| weakest.owned < m) else {
+        return (
+            "All grid milestones reached".into(),
+            "Every tier has reached the final target.".into(),
+            1.,
+        );
+    };
+    let prev = math::prev_milestone(weakest.owned);
+    let total = (target - prev) * TIER_COUNT as u32;
+    let done: u32 = s.tiers.iter().map(|t| t.owned.min(target) - prev).sum();
+    let ready = s.tiers.iter().filter(|t| t.owned >= target).count();
+    let name = TIERS[i].name;
+    let action = if weakest.owned == 0 {
+        format!("Build {name} for {}.", fmt_money(math::bulk_cost(i, 0, 1)))
+    } else {
+        let count = target - weakest.owned;
+        format!(
+            "{name}: add {count} units for {}.",
+            fmt_money(math::bulk_cost(i, weakest.owned, count))
+        )
+    };
+    (
+        format!("{ready}/{} tiers at {target} for ×2 profit", TIER_COUNT),
+        action,
+        done as f32 / total as f32,
+    )
+}
+
 pub fn sync_stats(
     game: Res<Game>,
     snap: Res<UiSnapshot>,
@@ -794,9 +826,9 @@ pub fn sync_stats(
     mut fill: Query<&mut Node, With<GridFill>>,
 ) {
     let s = &game.0;
-    let min_owned = s.tiers.iter().map(|t| t.owned).min().unwrap_or(0);
+    let (grid, hint, frac) = grid_goal(s);
     let g = math::global_milestones(s);
-    let next = GLOBAL_MILESTONES.iter().copied().find(|&m| min_owned < m);
+
     let progress = Progress::from_game(s);
     for (stat, mut text, mut color) in &mut stats {
         let v = match stat {
@@ -836,30 +868,38 @@ pub fn sync_stats(
                 s.upgrades.iter().filter(|b| **b).count(),
                 UPGRADE_COUNT
             ),
-            Stat::GridProgress => match next {
-                Some(m) => format!("min owned {min_owned} / {m}"),
-                None => format!("min owned {min_owned}: all grid milestones reached"),
-            },
+            Stat::GridProgress => grid.clone(),
+            Stat::GridHint => hint.clone(),
             Stat::GridBonus => format!("PROFIT ×{}", 1u64 << g.min(62)),
         };
         set_text(&mut text, &v);
     }
-    let frac = match next {
-        Some(m) => {
-            let prev = GLOBAL_MILESTONES
-                .iter()
-                .copied()
-                .filter(|&x| x < m)
-                .max()
-                .unwrap_or(0);
-            (min_owned.saturating_sub(prev)) as f32 / (m - prev).max(1) as f32
-        }
-        None => 1.0,
-    };
     for mut node in &mut fill {
         let w = percent(frac.clamp(0.0, 1.0) * 100.0);
         if node.width != w {
             node.width = w;
         }
+    }
+}
+
+#[cfg(test)]
+mod grid_tests {
+    use super::*;
+    #[test]
+    fn hint_follows_unlock_order_then_tracks_remaining_units() {
+        let mut s = crate::economy::model::GameState::default();
+        let (_, hint, fraction) = grid_goal(&s);
+        assert_eq!(hint, "Build Diesel Generators for $60.00.");
+        assert!(fraction > 0.);
+        for t in &mut s.tiers {
+            t.owned = 500;
+        }
+        s.tiers[2].owned = 49;
+        let (summary, hint, fraction) = grid_goal(&s);
+        assert!(summary.starts_with("8/9 tiers at 50"));
+        assert!(hint.starts_with("Solar Farms: add 1 unit"));
+        assert!((fraction - 224. / 225.).abs() < 1e-6);
+        s.tiers[2].owned = 400;
+        assert_eq!(grid_goal(&s).2, 1.);
     }
 }
