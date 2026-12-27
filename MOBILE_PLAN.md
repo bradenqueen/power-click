@@ -382,7 +382,7 @@ Playing on your own Android phone needs none of these: a debug APK can be side-l
 - **N0, N1, N2 done.** The workspace, the Android and iOS projects, the phone layout and touch scrolling are in place, and the desktop game still works.
 - **Sync hidden.** `sync::ENABLED = false` removes the Sync tab, page and cloud button. The code stays for later. The Android app no longer asks for the `INTERNET` permission.
 - **L1 done on Android.** The emulator test seeds a save, then checks backgrounding for 70 s, resuming with pay, force-stop, the back button and OS-destroyed activity. It first caught two bugs (Bevy's missing lifecycle messages, and BACK being swallowed), both fixed.
-- **iOS.** The simulator runs the same background, resume and relaunch test (`mobile/ios/ci-smoke.sh`). CI also builds an unsigned device IPA for sideloading. It has not been tried on a real iPhone.
+- **iOS: L1 done on the simulator.** Built with Xcode 27.3 and run on an iPhone 18 Pro Max simulator, the app launches, draws, backgrounds for 70 s, resumes with pay and relaunches from its save (`mobile/ios/ci-smoke.sh`). The iOS 27 SDK refuses apps without the UIScene life cycle, so `main.m` attaches winit's window to the scene. It also reports the real safe-area insets. CI builds an unsigned device IPA for sideloading. It has not been confirmed on a real iPhone.
 - **L2 to L5 not started.**
 
 ## 14. Build and run (after N1)
