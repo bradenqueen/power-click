@@ -146,7 +146,7 @@ fn spawn_screen(mut commands: Commands, fonts: Res<Fonts>) {
                 Adapt::Body,
             ))
             .with_children(|p| {
-                // List wrapper (relative, so the buy-mode pill can float over it).
+                // Only the list scrolls. Its sibling reserves space for the buy controls.
                 p.spawn(Node {
                     flex_grow: 1.0,
                     min_width: px(0),
@@ -177,8 +177,7 @@ fn spawn_screen(mut commands: Commands, fonts: Res<Fonts>) {
                                 grid_auto_rows: vec![GridTrack::px(CARD_H)],
                                 row_gap: px(CARD_GAP),
                                 column_gap: px(CARD_GAP),
-                                // Room so the last row clears the floating buy-mode pill.
-                                padding: UiRect::bottom(px(72)),
+                                flex_shrink: 0.0,
                                 ..default()
                             },
                         ))
@@ -520,6 +519,25 @@ mod tests {
             app.update();
             app.update();
             assert_eq!(app.world().resource::<Game>().0.tiers[0].owned, target);
+        }
+    }
+
+    #[test]
+    fn buy_controls_reserve_space_outside_the_scroller() {
+        let mut app = app();
+        for layout in [LayoutMode::Desktop, LayoutMode::Phone, LayoutMode::Desktop] {
+            *app.world_mut().resource_mut::<LayoutMode>() = layout;
+            app.update();
+            let grid = find::<TierGrid>(&mut app, |_| true);
+            let dock = find::<Adapt>(&mut app, |kind| *kind == Adapt::PillDock);
+            let parent = |e| app.world().get::<ChildOf>(e).unwrap().parent();
+            let scroller = parent(grid);
+            assert!(app.world().get::<ScrollArea>(scroller).is_some());
+            assert_eq!(parent(scroller), parent(dock));
+            let node = app.world().get::<Node>(dock).unwrap();
+            assert_eq!(node.position_type, PositionType::Relative);
+            assert_eq!(node.flex_shrink, 0.0);
+            assert_eq!(node.bottom, Val::Auto);
         }
     }
 

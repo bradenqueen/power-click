@@ -1,4 +1,4 @@
-//! Top bar (logo, cash roll-up, income, save blip) and the floating buy-mode pill.
+//! Top bar (logo, cash roll-up, income, save blip) and the docked buy-mode pill.
 use super::UiSnapshot;
 use super::icons::{spawn_bolt, spawn_check};
 use super::markers::{BuyModeButton, CashLabel, IncomeLabel};
@@ -201,14 +201,11 @@ pub fn spawn_top_bar(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
 }
 
 pub fn spawn_buy_mode_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
-    // Full-width dock that floats over the list; the pill sits left (desktop) or centred (phone).
+    // Keep the controls in flow so even partially scrolled cards stop above them.
     p.spawn((
         Node {
-            position_type: PositionType::Absolute,
-            left: px(0),
-            right: px(0),
-            bottom: px(SP_3),
-            padding: UiRect::left(px(SP_3)),
+            flex_shrink: 0.0,
+            padding: UiRect::top(px(SP_2)),
             justify_content: JustifyContent::FlexStart,
             ..default()
         },
@@ -228,7 +225,7 @@ fn spawn_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
             ..row(SP_1)
         },
         Adapt::Pill,
-        BackgroundColor(BG_1.with_alpha(0.94)),
+        BackgroundColor(BG_1),
         BorderColor::all(LINE),
         panel_shadow(),
     ))
@@ -239,7 +236,7 @@ fn spawn_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 ..default()
             },
             Adapt::PillHint,
-            label("BUY", fonts.bold(FS_LABEL), TEXT_LO),
+            label("BUY", fonts.bold(FS_LABEL), TEXT_MID),
         ));
         for mode in BuyMode::ALL {
             p.spawn((
@@ -270,7 +267,7 @@ fn spawn_pill(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 ..default()
             },
             Adapt::PillHint,
-            label("1-5", fonts.semi(FS_CAPTION), TEXT_LO.with_alpha(0.7)),
+            label("Keys 1-5", fonts.semi(FS_LABEL), TEXT_MID),
         ));
     });
 }

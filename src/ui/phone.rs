@@ -150,8 +150,6 @@ fn adapt(kind: Adapt, phone: bool, safe: &SafeArea, n: &mut Node) {
         TierGrid => {
             n.grid_auto_rows = vec![GridTrack::px(if phone { PHONE_CARD_H } else { CARD_H })];
             n.row_gap = px(if phone { 12.0 } else { CARD_GAP });
-            // Room so the last row clears the floating buy-mode pill.
-            n.padding = UiRect::bottom(px(if phone { 88 } else { 72 }));
         }
         Card => n.height = px(if phone { PHONE_CARD_H } else { CARD_H }),
         CardRight => {
@@ -167,7 +165,8 @@ fn adapt(kind: Adapt, phone: bool, safe: &SafeArea, n: &mut Node) {
                 n.width = Val::Auto;
                 n.flex_basis = px(0);
                 n.flex_grow = 1.4;
-                n.min_width = px(112);
+                // Leave room for the crew pill on a 320 px phone.
+                n.min_width = px(92);
                 n.height = px(48);
             } else {
                 n.width = px(BUY_W);
@@ -217,19 +216,22 @@ fn adapt(kind: Adapt, phone: bool, safe: &SafeArea, n: &mut Node) {
         TimerSlot => n.width = px(SLOT_TIMER),
         MsBar => n.width = px(if phone { 44.0 } else { 64.0 }),
         PillDock => {
-            if phone {
-                n.padding = UiRect::ZERO;
-                n.justify_content = JustifyContent::Center;
-                n.bottom = px(10);
+            n.padding = UiRect::new(px(0), px(0), px(SP_2), px(if phone { SP_2 } else { 0.0 }));
+            n.justify_content = if phone {
+                JustifyContent::Center
             } else {
-                n.padding = UiRect::left(px(SP_3));
-                n.justify_content = JustifyContent::FlexStart;
-                n.bottom = px(SP_3);
-            }
+                JustifyContent::FlexStart
+            };
         }
-        Pill => n.height = px(if phone { 54 } else { 44 }),
+        Pill => {
+            n.width = if phone { percent(100) } else { Val::Auto };
+            n.max_width = if phone { px(380) } else { Val::Auto };
+            // Include the border and vertical padding around the full touch target.
+            n.height = px(if phone { TOUCH_MIN + 12.0 } else { 44.0 });
+        }
         ModeBtn => {
-            n.width = px(if phone { 56.0 } else { MODE_W });
+            n.width = px(if phone { TOUCH_MIN } else { MODE_W });
+            n.flex_grow = if phone { 1.0 } else { 0.0 };
             n.height = px(if phone { TOUCH_MIN } else { MODE_H });
         }
         UpgradeBtn => {
@@ -257,7 +259,6 @@ pub fn apply_layout(
     safe: Res<SafeArea>,
     mut nodes: Query<(&Adapt, &mut Node)>,
     mut cash: Query<&mut TextFont, With<CashLabel>>,
-    mut fills: Query<(&Adapt, &mut BackgroundColor)>,
     pages: Query<Entity, With<PhonePages>>,
     panel: Query<Entity, With<super::SidePanel>>,
     contents: Query<(Entity, &TabContent)>,
@@ -272,13 +273,7 @@ pub fn apply_layout(
         adapt(*kind, phone, &safe, &mut node);
     }
     for mut f in &mut cash {
-        f.font_size = FontSize::Px(if phone { 30.0 } else { FS_CASH });
-    }
-    // The floating pill sits over busy cards on phones: make it opaque there.
-    for (kind, mut bg) in &mut fills {
-        if *kind == Adapt::Pill {
-            bg.0 = BG_1.with_alpha(if phone { 1.0 } else { 0.94 });
-        }
+        f.font_size = FontSize::Px(if phone { 24.0 } else { FS_CASH });
     }
     // Move (never respawn) the tab pages between the side panel and the phone page container.
     let target = if phone {
@@ -582,12 +577,31 @@ mod tests {
         adapt(Adapt::Hire, true, &safe, &mut n);
         assert_eq!(n.height, px(44));
         adapt(Adapt::ModeBtn, true, &safe, &mut n);
+        assert_eq!(n.width, px(TOUCH_MIN));
+        assert_eq!(n.flex_grow, 1.0);
         assert_eq!(n.height, px(44));
         adapt(Adapt::TopBar, true, &safe, &mut n);
         assert_eq!(n.height, px(56.0 + 48.0));
         adapt(Adapt::TabBar, true, &safe, &mut n);
         assert_eq!(n.height, px(64.0 + 34.0));
+        assert_eq!(n.padding.bottom, px(34));
         assert_eq!(n.display, Display::Flex);
+    }
+
+    #[test]
+    fn action_pair_fits_a_320_px_phone() {
+        let mut buy = Node::default();
+        let mut crew = Node::default();
+        adapt(Adapt::Buy, true, &SafeArea::default(), &mut buy);
+        for kind in [Adapt::Hire, Adapt::HiredCaption] {
+            adapt(kind, true, &SafeArea::default(), &mut crew);
+            let (Val::Px(left), Val::Px(right)) = (buy.min_width, crew.min_width) else {
+                panic!("expected fixed minimums")
+            };
+            let available = 320.0 - 2.0 * (10.0 + 1.0 + CARD_PAD) - BADGE - SP_3;
+            assert!(left >= TOUCH_MIN && right >= TOUCH_MIN);
+            assert!(left + SP_2 + right <= available);
+        }
     }
 
     #[test]

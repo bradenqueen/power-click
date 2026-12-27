@@ -16,6 +16,8 @@ pub enum ButtonStyle {
     Primary,
     /// Purchase buttons: energy gradient when affordable, disabled look otherwise.
     Buy,
+    /// Operator recruitment on the grid and in the crew list.
+    Hire,
     /// Neutral secondary button.
     Ghost,
     /// Side panel tab.
@@ -179,6 +181,25 @@ pub fn chip_with(
     )
 }
 
+pub fn hire_button(node: Node) -> impl Bundle {
+    button(
+        ButtonStyle::Hire,
+        Node {
+            flex_direction: FlexDirection::Column,
+            border_radius: BorderRadius::MAX,
+            ..node
+        },
+    )
+}
+
+pub fn hire_heading(p: &mut ChildSpawnerCommands, fonts: &Fonts, title: &str) {
+    use super::phone::{IconKind, spawn_icon};
+    p.spawn((row(SP_1), Pickable::IGNORE)).with_children(|p| {
+        spawn_icon(p, IconKind::Crew, 14.0, CREW, Ink::Label);
+        p.spawn(ink(title, fonts.bold(FS_LABEL), Ink::Label));
+    });
+}
+
 /// Base for every clickable button. Add a `Node` override via `node`.
 pub fn button(style: ButtonStyle, node: Node) -> impl Bundle {
     let radius = node.border_radius;
@@ -337,6 +358,21 @@ pub fn style_buttons(mut buttons: StyleQuery, children: Query<&Children>, mut in
         };
         let hover_border = ELECTRIC.with_alpha(0.6);
         let (fill, gradient, edge, label_c, cost_c, dot, underline) = match style {
+            ButtonStyle::Hire => (
+                tweak(if en { CREW_BG } else { BG_1 }),
+                None,
+                if hov {
+                    TEXT_HI
+                } else if en {
+                    CREW
+                } else {
+                    CREW.with_alpha(0.42)
+                },
+                if en { TEXT_HI } else { CREW },
+                if en { CREW } else { TEXT_MID },
+                en,
+                Color::NONE,
+            ),
             ButtonStyle::Buy if en => (
                 Color::NONE,
                 Some((tweak(ENERGY), tweak(ENERGY_DIM))),
@@ -359,7 +395,7 @@ pub fn style_buttons(mut buttons: StyleQuery, children: Query<&Children>, mut in
                     LINE.with_alpha(0.7)
                 },
                 DISABLED_FG,
-                DANGER.with_alpha(0.8),
+                Color::srgb_u32(0xFF929C),
                 false,
                 Color::NONE,
             ),

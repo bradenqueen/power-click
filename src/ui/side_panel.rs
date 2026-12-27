@@ -530,13 +530,10 @@ fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 OpPart { tier, state: 1 },
                 HireButton(tier),
                 Adapt::OpHire,
-                button(
-                    ButtonStyle::Buy,
-                    Node {
-                        display: Display::None,
-                        ..sized(92.0, 32.0)
-                    },
-                ),
+                hire_button(Node {
+                    display: Display::None,
+                    ..sized(92.0, HIRE_H)
+                }),
                 observe(
                     move |_: On<Activate>, mut w: MessageWriter<HireRequested>| {
                         w.write(HireRequested { tier });
@@ -544,6 +541,7 @@ fn spawn_operators(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
                 ),
             ))
             .with_children(|p| {
+                hire_heading(p, fonts, "HIRE");
                 p.spawn(ink(
                     fmt_money(def.operator_cost),
                     fonts.mono(FS_LABEL),
