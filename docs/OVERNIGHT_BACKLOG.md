@@ -16,7 +16,7 @@ These four ideas came from Braden after the original roadmap. Each slice include
 1. Audio effects and mute control. Deferred.
 2. Carbon Credits prestige. Delivered with a reset preview, confirmation, retained awards and atomic save.
 3. Demand events. Delivered as 30-second orders on the grid, paying a one-time bonus based on automation.
-4. Settings for notation, scale, reset and autosave. Pending.
+4. Settings. Autosave delivered in Stats with 5, 10, 30 and 60-second options. Notation, scale and full save reset remain pending.
 5. Achievements. Delivered in `5a330fb` with ten goals and permanent profit bonuses.
 6. Next milestone buying. Delivered in `e7d7f3d` with older-reader fallback in `9877351`.
 7. Web build with local storage. Deferred.
@@ -32,3 +32,9 @@ MOBILE_PLAN.md §12a keeps cloud sync and the server deferred. Prioritize playab
 
 - Delivered an earned-cash campaign simulation in `tests/campaign.rs`. Run `cargo test --test campaign -- --nocapture` to inspect the 150-minute report. The initial completionist strategy reached Fusion in 19:56 and bought the last upgrade at 41:54. It completes every job, technology, region and achievement before testing prestige.
 - Delivered PLAN §11.2 checks for optional play alongside the base pacing gates. After tuning, Fusion unlocks at 31:48, the final job pays at 42:37 and the last upgrade arrives at 62:49. Test alternate research paths and player reactions before making further balance changes.
+
+## Recommended next work
+
+1. Test multi-prestige campaigns with both research paths and varied player reaction times. Measure how quickly retained bonuses change later runs.
+2. Use those results to scope a late-game tier and additional resource sink after the final upgrade. Check existing save normalization and mobile scrolling before adding a tier.
+3. Continue the original settings work with saved notation preferences. Coordinate UI integration separately.

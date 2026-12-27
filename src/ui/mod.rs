@@ -428,6 +428,17 @@ mod tests {
     }
 
     #[test]
+    fn autosave_selector_cycles_supported_intervals() {
+        let mut app = app();
+        let button = find::<side_panel::AutosaveButton>(&mut app, |_| true);
+        for secs in [30, 60, 5, 10] {
+            app.world_mut().trigger(Activate { entity: button });
+            app.update();
+            assert_eq!(app.world().resource::<Game>().0.autosave_secs, secs);
+        }
+    }
+
+    #[test]
     fn demand_button_pays_once_then_restores_the_contract() {
         let mut app = app();
         app.insert_resource(crate::economy::WallClock::manual(0.));

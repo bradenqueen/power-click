@@ -1,7 +1,7 @@
 //! SavePlugin. Owned by A2. PLAN.md §4.2 (state flow) and §4.6 (persistence).
 pub mod io;
 
-use crate::economy::{Game, data::AUTOSAVE_SECS, math, model::GameState};
+use crate::economy::{Game, math, model::GameState};
 use crate::messages::Saved;
 use crate::state::{AppState, OfflineReport, SaveSystems};
 use bevy::prelude::*;
@@ -148,7 +148,7 @@ fn save_now(mut ctx: ResMut<SaveCtx>, mut game: ResMut<Game>, mut saved: Message
 }
 
 fn autosave(mut ctx: ResMut<SaveCtx>, mut game: ResMut<Game>, mut saved: MessageWriter<Saved>) {
-    if ctx.last_save.elapsed().as_secs_f64() >= AUTOSAVE_SECS {
+    if ctx.last_save.elapsed().as_secs_f64() >= f64::from(game.0.autosave_secs) {
         save(&mut ctx, &mut game, &mut saved);
     }
 }

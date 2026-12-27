@@ -240,6 +240,33 @@ mod tests {
     }
 
     #[test]
+    fn autosave_preference_survives_disk_and_prestige() {
+        let d = TempDir::new("interval");
+        for json in [
+            r#"{"version":1}"#,
+            r#"{"autosave_secs":0}"#,
+            r#"{"autosave_secs":86400}"#,
+        ] {
+            fs::write(save_path(&d.0), json).unwrap();
+            let LoadResult::Loaded(s) = load_from(&d.0) else {
+                panic!("save rejected")
+            };
+            assert_eq!(s.autosave_secs, 10);
+        }
+        let s = GameState {
+            autosave_secs: 60,
+            lifetime_earned: 1e15,
+            ..Default::default()
+        };
+        let fresh = crate::economy::prestige::restart(&s).unwrap();
+        write_atomic_in(&d.0, &fresh).unwrap();
+        let LoadResult::Loaded(s) = load_from(&d.0) else {
+            panic!("reload failed")
+        };
+        assert_eq!(s.autosave_secs, 60);
+    }
+
+    #[test]
     fn save_roundtrip_equal() {
         let d = TempDir::new("roundtrip");
         let mut s = GameState {

@@ -53,6 +53,8 @@ pub struct GameState {
     pub lifetime_earned: f64,
     pub credits: u32,
     pub last_order: u64,
+    /// Seconds between periodic saves. Lifecycle saves remain independent.
+    pub autosave_secs: u32,
     pub records: super::achievements::Progress,
     /// len == TIER_COUNT
     pub tiers: Vec<TierState>,
@@ -78,6 +80,7 @@ impl Default for GameState {
             lifetime_earned: 0.0,
             credits: 0,
             last_order: 0,
+            autosave_secs: super::data::AUTOSAVE_SECS as u32,
             records: Default::default(),
             tiers,
             upgrades: vec![false; UPGRADE_COUNT],
@@ -92,6 +95,17 @@ impl Default for GameState {
 }
 
 impl GameState {
+    const SAVE_INTERVALS: [u32; 4] = [5, super::data::AUTOSAVE_SECS as u32, 30, 60];
+
+    pub fn cycle_autosave(&mut self) {
+        let options = Self::SAVE_INTERVALS;
+        let current = options
+            .iter()
+            .position(|&v| v == self.autosave_secs)
+            .unwrap_or(0);
+        self.autosave_secs = options[(current + 1) % options.len()];
+    }
+
     /// Pad/truncate vecs to table lengths, sanitize non-finite numbers, clamp progress.
     /// Also guarantees tier 0 owns at least one unit (otherwise a game with
     /// no units and no cash could never progress).
@@ -109,6 +123,9 @@ impl GameState {
         self.upgrades.resize(UPGRADE_COUNT, false);
         self.contracts = self.contracts.min(super::contracts::CAMPAIGN.len());
         super::research::normalize(self);
+        if !Self::SAVE_INTERVALS.contains(&self.autosave_secs) {
+            self.autosave_secs = super::data::AUTOSAVE_SECS as u32;
+        }
         self.cash = money(self.cash);
         self.lifetime_earned = money(self.lifetime_earned);
         self.play_secs = if self.play_secs.is_finite() && self.play_secs > 0.0 {

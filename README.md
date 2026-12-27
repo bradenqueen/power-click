@@ -72,6 +72,8 @@ The grid shows your current contract. Once you automate a tier, a **demand event
 
 Open **Stats** to track ten achievements across construction, expansion, staffing and research. Each earned achievement automatically adds one percentage point to all profits, including offline earnings. Existing grids receive credit immediately.
 
+In **Stats**, tap **CHANGE** to cycle the autosave interval through 10, 30, 60 and 5 seconds. This preference survives prestige. Closing or backgrounding the game still triggers its usual save.
+
 **Controls:**
 
 | Key | Action |

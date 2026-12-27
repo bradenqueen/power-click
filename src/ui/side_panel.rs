@@ -88,6 +88,7 @@ pub enum Stat {
     Operators,
     Upgrades,
     GridProgress,
+    Autosave,
     GridBonus,
     GridHint,
     Awards,
@@ -596,6 +597,9 @@ fn stat_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, stat: Stat,
     });
 }
 
+#[derive(Component)]
+pub struct AutosaveButton;
+
 fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
     super::contracts::spawn(p, fonts);
     super::prestige::spawn(p, fonts);
@@ -606,6 +610,26 @@ fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
     stat_row(p, fonts, "Units built", Stat::Units, TEXT_HI);
     stat_row(p, fonts, "Operators hired", Stat::Operators, TEXT_HI);
     stat_row(p, fonts, "Upgrades owned", Stat::Upgrades, TEXT_HI);
+    p.spawn((row(SP_2), Pickable::IGNORE)).with_children(|p| {
+        p.spawn(label("Autosave interval", fonts.semi(FS_BODY), TEXT_MID));
+        p.spawn(spacer());
+        p.spawn((
+            AutosaveButton,
+            button(ButtonStyle::Ghost, sized(112., 44.)),
+            observe(
+                |_: On<Activate>,
+                 state: Res<State<crate::state::AppState>>,
+                 mut game: ResMut<Game>| {
+                    if *state.get() == crate::state::AppState::Playing {
+                        game.0.cycle_autosave();
+                    }
+                },
+            ),
+        ))
+        .with_children(|p| {
+            p.spawn((label("", fonts.bold(FS_LABEL), TEXT_HI), Stat::Autosave));
+        });
+    });
     // Global milestone block.
     p.spawn(panel(
         1,
@@ -852,6 +876,7 @@ pub fn sync_stats(
                     format!("{} / {}", progress.value(a), a.target)
                 }
             }
+            Stat::Autosave => format!("{}s   CHANGE", s.autosave_secs),
             Stat::Lifetime => fmt_money(s.lifetime_earned),
             Stat::Income => fmt_rate(snap.income),
             Stat::PlayTime => fmt_duration(s.play_secs),

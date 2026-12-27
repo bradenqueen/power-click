@@ -21,6 +21,7 @@ pub fn restart(s: &GameState) -> Option<GameState> {
     Some(GameState {
         credits: entitlement(s.lifetime_earned),
         last_order: s.last_order,
+        autosave_secs: s.autosave_secs,
         records: Progress::from_game(s),
         contracts: s.contracts,
         research: s.research,
