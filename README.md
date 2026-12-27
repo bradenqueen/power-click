@@ -32,7 +32,7 @@ Test builds may be signed with a different key each time. If an update won't ins
 
 **iPhone and iPad (iOS 16 or newer):**
 1. From the same workflow run, download `power-tycoon-ios-unsigned-ipa` and unzip it to get `PowerTycoon.ipa`.
-2. Install it with a sideloading tool that signs apps with your Apple ID, such as Sideloadly, AltStore or SideStore. The IPA is unsigned, so it can't be installed directly.
+2. Install it with a sideloading tool that signs apps with your Apple ID, such as atvloadly (v0.8.3 or newer for iPhone), Sideloadly, AltStore or SideStore. The IPA is unsigned, so it can't be installed directly.
 3. On the phone, turn on **Settings → Privacy & Security → Developer Mode**, and trust your Apple ID under **Settings → General → VPN & Device Management**.
 
 With a free Apple ID the app stops opening after 7 days until the tool refreshes it. Refresh or update it without deleting it, because deleting the app deletes the save.
