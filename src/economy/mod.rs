@@ -5,6 +5,7 @@ pub mod data;
 pub mod format;
 pub mod math;
 pub mod model;
+pub mod research;
 
 use std::time::Instant;
 

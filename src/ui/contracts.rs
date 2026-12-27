@@ -86,12 +86,12 @@ pub fn sync(
                 job.client
             ),
             (Some(job), Field::Task) => job.task.into(),
-            (Some(job), Field::Reward) => format!("+{}", fmt_money(job.reward)),
+            (Some(job), Field::Reward) => format!("+{}   +1 RP", fmt_money(job.reward)),
             (Some(_), Field::Action) if ready => "CLAIM".into(),
             (Some(job), Field::Action) => format!("{} / {}", job.progress(s), job.target),
             (None, Field::Title) => "CONTRACTS COMPLETE".into(),
             (None, Field::Task) => "Every customer is connected.".into(),
-            (None, Field::Reward) => format!("{} jobs paid", CAMPAIGN.len()),
+            (None, Field::Reward) => format!("{} RP earned", CAMPAIGN.len()),
             _ => String::new(),
         };
         set_text(&mut text, &value);

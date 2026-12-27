@@ -195,6 +195,7 @@ pub fn revenue_per_cycle(s: &GameState, tier: usize) -> f64 {
             * n as f64
             * MILESTONE_FACTOR.powf(m + g)
             * upgrade_multiplier(s, tier)
+            * super::research::multiplier(s, tier)
             * (1.0 + super::achievements::Progress::from_game(s).bonus_percent() as f64 / 100.0),
     )
 }

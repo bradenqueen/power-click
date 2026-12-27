@@ -6,6 +6,7 @@ pub mod layout;
 pub mod markers;
 pub mod offline;
 pub mod phone;
+mod research;
 pub mod settings;
 pub mod side_panel;
 pub mod theme;
@@ -85,6 +86,7 @@ impl Plugin for UiPlugin {
                         side_panel::sync_operators,
                         side_panel::sync_stats,
                         contracts::sync,
+                        research::sync,
                         offline::roll_up,
                         responsive,
                     ),
@@ -418,6 +420,23 @@ mod tests {
         app.update();
         let mut q = app.world_mut().query::<&markers::TierCard>();
         assert_eq!(q.iter(app.world()).count(), TIER_COUNT);
+    }
+
+    #[test]
+    fn paid_contract_funds_one_research_choice() {
+        let mut app = app();
+        let claim = find::<contracts::Claim>(&mut app, |_| true);
+        let tech = find::<research::Learn>(&mut app, |b| b.0 == 0);
+        app.world_mut().trigger(Activate { entity: tech });
+        assert_eq!(app.world().resource::<Game>().0.research, 0);
+        app.world_mut().resource_mut::<Game>().0.tiers[0].owned = 5;
+        app.world_mut().trigger(Activate { entity: claim });
+        app.update();
+        app.world_mut().trigger(Activate { entity: tech });
+        app.update();
+        let s = &app.world().resource::<Game>().0;
+        assert_eq!(s.research, 1);
+        assert_eq!(math::revenue_per_cycle(s, 0), 6.25);
     }
 
     #[test]

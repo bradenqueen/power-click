@@ -376,6 +376,7 @@ fn spawn_upgrades(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
         fonts,
         "Each upgrade triples a tier's profit. Violet upgrades boost every tier at once.",
     );
+    super::research::spawn(p, fonts);
 }
 
 /// Compact tier name for captions ("Transmission", "Fusion").

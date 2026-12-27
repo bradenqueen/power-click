@@ -62,6 +62,8 @@ sudo apt-get install -y pkg-config libudev-dev libwayland-dev libxkbcommon-dev l
 
 Complete ten **Contracts** in Stats, from powering a school to connecting the whole grid. Tap CLAIM when the displayed goal is met. Each job pays once. The grid report also shows which tier to expand next and how much it will cost.
 
+Every paid contract also grants **1 research point (RP)**. Scroll down in Upgrades to learn technologies. Choose Field kits for manual play or Smart relays for automation. The two branches converge at Superconductors and Unified dispatch. All ten contracts fund the whole tree. Research bonuses add together before multiplying achievement and upgrade bonuses.
+
 Open **Stats** to track ten achievements across construction, expansion, staffing and research. Each earned achievement automatically adds one percentage point to all profits, including offline earnings. Existing grids receive credit immediately.
 
 **Controls:**
