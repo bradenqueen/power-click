@@ -2,6 +2,7 @@
 pub mod achievements;
 pub mod contracts;
 pub mod data;
+pub mod demand;
 pub mod format;
 pub mod markets;
 pub mod math;

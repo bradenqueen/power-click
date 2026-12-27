@@ -68,6 +68,8 @@ In **Operators** (Crew on phones), scroll down to connect three regions. Each ad
 
 In **Stats**, review a new grid to earn Carbon Credits. The lifetime total is floor(150 × √(lifetime earnings / 10¹⁵)). Only new credits can be claimed. Each gives +2% global profit. A confirmed reset clears cash, tiers, crew, upgrades, connections and lots. It keeps lifetime earnings, play time, best achievement progress, contracts, research and credits.
 
+The grid shows your current contract. Once you automate a tier, a **demand event** can replace the contract for 30 seconds every three minutes of play. Accept to earn a one-time bonus equal to 30 seconds of automated production at your current rate. Time away does not consume this window.
+
 Open **Stats** to track ten achievements across construction, expansion, staffing and research. Each earned achievement automatically adds one percentage point to all profits, including offline earnings. Existing grids receive credit immediately.
 
 **Controls:**

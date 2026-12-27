@@ -52,6 +52,7 @@ pub struct GameState {
     pub cash: f64,
     pub lifetime_earned: f64,
     pub credits: u32,
+    pub last_order: u64,
     pub records: super::achievements::Progress,
     /// len == TIER_COUNT
     pub tiers: Vec<TierState>,
@@ -76,6 +77,7 @@ impl Default for GameState {
             cash: 0.0,
             lifetime_earned: 0.0,
             credits: 0,
+            last_order: 0,
             records: Default::default(),
             tiers,
             upgrades: vec![false; UPGRADE_COUNT],

@@ -15,7 +15,7 @@ These four ideas came from Braden after the original roadmap. Each slice include
 
 1. Audio effects and mute control. Deferred.
 2. Carbon Credits prestige. Delivered with a reset preview, confirmation, retained awards and atomic save.
-3. Demand events. Pair a timed optional bonus with the market once the base loop is stable.
+3. Demand events. Delivered as 30-second orders on the grid, paying a one-time bonus based on automation.
 4. Settings for notation, scale, reset and autosave. Pending.
 5. Achievements. Delivered in `5a330fb` with ten goals and permanent profit bonuses.
 6. Next milestone buying. Delivered in `e7d7f3d` with older-reader fallback in `9877351`.
@@ -23,3 +23,7 @@ These four ideas came from Braden after the original roadmap. Each slice include
 8. Extra tiers and a second currency. Reassess after regions and prestige.
 
 MOBILE_PLAN.md §12a keeps cloud sync and the server deferred. Prioritize playable, tested loops over completing every item in one night.
+
+## UI polish requested by Braden
+
+- **Distinguish Hire from Buy** · Assigned to Braden’s separate UI worker. No styling changes on this branch. Give operator automation a distinct secondary treatment, explicit Hire label and clear hired state on both grid and crew pages. Keep quantity purchases primary. Check desktop and phone touch targets, affordable and locked states.

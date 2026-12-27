@@ -1,5 +1,6 @@
 //! UiPlugin: spawns the whole screen once, then sync systems update it in place.
 mod contracts;
+mod demand;
 pub mod hud;
 pub mod icons;
 pub mod layout;
@@ -89,7 +90,7 @@ impl Plugin for UiPlugin {
                         side_panel::sync_operators,
                         side_panel::sync_stats,
                         contracts::sync,
-                        (research::sync, markets::sync, prestige::sync),
+                        (research::sync, markets::sync, prestige::sync, demand::sync),
                         offline::roll_up,
                         responsive,
                     ),
@@ -154,6 +155,7 @@ fn spawn_screen(mut commands: Commands, fonts: Res<Fonts>) {
                     ..default()
                 })
                 .with_children(|p| {
+                    demand::spawn(p, fonts);
                     p.spawn((
                         Node {
                             flex_grow: 1.0,
@@ -423,6 +425,25 @@ mod tests {
         app.update();
         let mut q = app.world_mut().query::<&markers::TierCard>();
         assert_eq!(q.iter(app.world()).count(), TIER_COUNT);
+    }
+
+    #[test]
+    fn demand_button_pays_once_then_restores_the_contract() {
+        let mut app = app();
+        app.insert_resource(crate::economy::WallClock::manual(0.));
+        let s = &mut app.world_mut().resource_mut::<Game>().0;
+        s.play_secs = 180.;
+        s.tiers[0].automated = true;
+        app.update();
+        let button = find::<demand::Action>(&mut app, |a| matches!(a, demand::Action::Order(1)));
+        app.world_mut().trigger(Activate { entity: button });
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert_eq!(app.world().resource::<Game>().0.cash, 50.);
+        assert!(matches!(
+            app.world().get::<demand::Action>(button),
+            Some(demand::Action::None)
+        ));
     }
 
     #[test]
