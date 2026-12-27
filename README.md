@@ -66,6 +66,8 @@ Every paid contract also grants **1 research point (RP)**. Scroll down in Upgrad
 
 In **Operators** (Crew on phones), scroll down to connect three regions. Each adds +5% to all profits, even offline. A connected region stores one export lot every 30 seconds of active play, up to four. The market cycles through 100%, 75%, 125% and 160% every four minutes. The forecast shows when the next quote arrives. Sell all stored lots in a region or hold them for a higher price.
 
+In **Stats**, review a new grid to earn Carbon Credits. The lifetime total is floor(150 × √(lifetime earnings / 10¹⁵)). Only new credits can be claimed. Each gives +2% global profit. A confirmed reset clears cash, tiers, crew, upgrades, connections and lots. It keeps lifetime earnings, play time, best achievement progress, contracts, research and credits.
+
 Open **Stats** to track ten achievements across construction, expansion, staffing and research. Each earned achievement automatically adds one percentage point to all profits, including offline earnings. Existing grids receive credit immediately.
 
 **Controls:**

@@ -14,7 +14,7 @@ These four ideas came from Braden after the original roadmap. Each slice include
 ## Original PLAN.md §15, in source order
 
 1. Audio effects and mute control. Deferred.
-2. Carbon Credits prestige. High priority after the contract and research loop. Preview the reward and reset cost, require confirmation and retain awards.
+2. Carbon Credits prestige. Delivered with a reset preview, confirmation, retained awards and atomic save.
 3. Demand events. Pair a timed optional bonus with the market once the base loop is stable.
 4. Settings for notation, scale, reset and autosave. Pending.
 5. Achievements. Delivered in `5a330fb` with ten goals and permanent profit bonuses.

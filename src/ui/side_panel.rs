@@ -598,6 +598,7 @@ fn stat_row(p: &mut ChildSpawnerCommands, fonts: &Fonts, name: &str, stat: Stat,
 
 fn spawn_stats(p: &mut ChildSpawnerCommands, fonts: &Fonts) {
     super::contracts::spawn(p, fonts);
+    super::prestige::spawn(p, fonts);
     header(p, fonts, "UTILITY REPORT", spacer());
     stat_row(p, fonts, "Lifetime earnings", Stat::Lifetime, MONEY);
     stat_row(p, fonts, "Income", Stat::Income, ENERGY);

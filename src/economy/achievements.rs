@@ -1,6 +1,6 @@
 //! All counters are monotonic in a game. Deriving the awards from the saved
 //! grid also credits older saves and makes repeated loads idempotent.
-//! A future prestige reset must bank earned awards before clearing the grid.
+//! Prestige banks the best value of each counter before clearing the grid.
 use super::{
     data::{TIER_COUNT, UPGRADE_COUNT},
     model::GameState,
@@ -65,7 +65,8 @@ pub const AWARDS: [Award; 10] = [
     ),
 ];
 
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct Progress {
     units: u32,
     tiers: u32,
@@ -91,7 +92,14 @@ impl Progress {
             p.crew += u32::from(t.automated);
             p.minimum = p.minimum.min(t.owned);
         }
-        p
+        let best = s.records;
+        Self {
+            units: p.units.max(best.units),
+            tiers: p.tiers.max(best.tiers),
+            crew: p.crew.max(best.crew),
+            research: p.research.max(best.research),
+            minimum: p.minimum.max(best.minimum),
+        }
     }
 
     pub fn value(self, award: Award) -> u32 {

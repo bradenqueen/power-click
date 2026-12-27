@@ -50,8 +50,9 @@ pub struct TierState {
 pub struct GameState {
     pub version: u32,
     pub cash: f64,
-    /// Kept for post-MVP prestige.
     pub lifetime_earned: f64,
+    pub credits: u32,
+    pub records: super::achievements::Progress,
     /// len == TIER_COUNT
     pub tiers: Vec<TierState>,
     /// len == UPGRADE_COUNT
@@ -74,6 +75,8 @@ impl Default for GameState {
             version: SAVE_VERSION,
             cash: 0.0,
             lifetime_earned: 0.0,
+            credits: 0,
+            records: Default::default(),
             tiers,
             upgrades: vec![false; UPGRADE_COUNT],
             buy_mode: BuyMode::X1,

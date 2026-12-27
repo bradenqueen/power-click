@@ -7,6 +7,7 @@ pub mod markers;
 mod markets;
 pub mod offline;
 pub mod phone;
+mod prestige;
 mod research;
 pub mod settings;
 pub mod side_panel;
@@ -38,6 +39,7 @@ impl Plugin for UiPlugin {
             .ok()
             .and_then(|v| side_panel::Tab::from_env(&v));
         app.init_resource::<UiSnapshot>()
+            .init_resource::<prestige::Review>()
             .init_resource::<hud::CashDisplay>()
             .init_resource::<hud::SavedBlipTimer>()
             .insert_resource(side_panel::ActiveTab(
@@ -87,7 +89,7 @@ impl Plugin for UiPlugin {
                         side_panel::sync_operators,
                         side_panel::sync_stats,
                         contracts::sync,
-                        (research::sync, markets::sync),
+                        (research::sync, markets::sync, prestige::sync),
                         offline::roll_up,
                         responsive,
                     ),

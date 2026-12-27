@@ -186,3 +186,42 @@ fn save_on_exit(
         save(&mut ctx, &mut game, &mut saved);
     }
 }
+
+impl SaveCtx {
+    /// Only swap the live grid after the confirmed restart is safely on disk.
+    pub(crate) fn restart_grid(&mut self, game: &mut Game) -> bool {
+        let Some(dir) = self.dir.as_ref().filter(|_| self.loaded) else {
+            return false;
+        };
+        let Some(mut fresh) = crate::economy::prestige::restart(&game.0) else {
+            return false;
+        };
+        fresh.last_seen_unix = io::now_unix();
+        if let Err(e) = io::write_atomic_in(dir, &fresh) {
+            warn!("Could not save new grid: {e}");
+            return false;
+        }
+        game.0 = fresh;
+        self.last_save = Instant::now();
+        true
+    }
+}
+
+#[cfg(test)]
+mod restart_tests {
+    use super::*;
+    #[test]
+    fn unavailable_save_cannot_reset_the_live_grid() {
+        let mut game = Game::default();
+        game.0.lifetime_earned = 1e15;
+        game.0.cash = 300.;
+        let before = game.0.clone();
+        let mut ctx = SaveCtx {
+            dir: None,
+            loaded: true,
+            last_save: Instant::now(),
+        };
+        assert!(!ctx.restart_grid(&mut game));
+        assert_eq!(game.0, before);
+    }
+}

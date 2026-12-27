@@ -6,6 +6,7 @@ pub mod format;
 pub mod markets;
 pub mod math;
 pub mod model;
+pub mod prestige;
 pub mod research;
 
 use std::time::Instant;
